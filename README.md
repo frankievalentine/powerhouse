@@ -15,7 +15,7 @@ You need:
 - [Cloudflare Zero Trust](https://one.dash.cloudflare.com) turned on once (free for up to 50 users): choose a team name and the Free plan, which asks for a payment method even on Free. Nothing can do this step for you.
 - One way to pay for Claude or GPT: an [Anthropic](https://console.anthropic.com) or [OpenAI](https://platform.openai.com) API key, which you add to your AI Gateway in the Cloudflare dashboard, or [Cloudflare credits](https://developers.cloudflare.com/ai-gateway/features/unified-billing/). Your keys stay on the gateway; powerhouse never sees them. You can also start with open models on Workers AI and add this later.
 
-### Option 1: Deploy to Cloudflare (no terminal)
+### Deploy to Cloudflare
 
 1. Click **Deploy to Cloudflare** above. Cloudflare copies powerhouse into your GitHub account and deploys it.
 2. Open the new `workers.dev` address. It shows **Finish setup**, five short steps:
@@ -29,7 +29,7 @@ You need:
 
 Email and the web browser are added afterwards from Settings > Tools, which shows the few lines to commit to your repository.
 
-### Option 2 and 3: from a copy on your computer
+### From a copy on your computer
 
 These need [Node](https://nodejs.org) 20 or later and the code:
 
@@ -38,7 +38,7 @@ git clone https://github.com/frankievalentine/powerhouse.git
 cd powerhouse
 ```
 
-#### Option 2: ask a coding agent
+#### Ask a coding agent
 
 Open this folder in a coding agent that can run commands (Claude Code, Codex, Cursor and the like) and send it:
 
@@ -46,9 +46,9 @@ Open this folder in a coding agent that can run commands (Claude Code, Codex, Cu
 Set up powerhouse in my Cloudflare account. Follow the setup instructions in AGENTS.md, ask me before running anything, and never ask me to paste an API token or key into the chat.
 ```
 
-The agent runs the same setup command as Option 3 and walks you through the steps that need you: approving the Cloudflare sign-in, creating one API token from a pre-filled page, and adding your AI key to the gateway.
+The agent runs the same setup command as below and walks you through the steps that need you: approving the Cloudflare sign-in, creating one API token from a pre-filled page, and adding your AI key to the gateway.
 
-#### Option 3: run the setup command
+#### Run the setup command
 
 ```sh
 node setup.mjs
