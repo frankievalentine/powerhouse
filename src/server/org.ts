@@ -665,7 +665,7 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
       throw new Error(`Unknown connection "${source.catalogId}".`);
     }
     if (entry?.setup === "github-app") {
-      throw new Error("GitHub connects through a GitHub App: use Create the GitHub App in Settings > Connections.");
+      throw new Error("GitHub connects through a GitHub App: use Create the GitHub App in Settings > MCP.");
     }
     const ownApp = "url" in source ? ownClient(source.clientId, source.clientSecret) : null;
     let url: URL;
@@ -784,7 +784,7 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
     const [issued] = this.sql<{ email: string; created_at: number }>`SELECT email, created_at FROM github_app_states WHERE state = ${state}`;
     this.sql`DELETE FROM github_app_states WHERE state = ${state}`;
     if (!issued || issued.email !== caller || Date.now() - issued.created_at > GITHUB_APP_STATE_MS) {
-      throw new Error("This link has expired or was started by someone else. Start again from Settings > Connections.");
+      throw new Error("This link has expired or was started by someone else. Start again from Settings > MCP.");
     }
     if (!this.isAdmin(caller)) {
       throw new Error("Only admins can connect GitHub.");

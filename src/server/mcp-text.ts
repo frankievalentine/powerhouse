@@ -1,5 +1,8 @@
 import type { ConsentDescription } from "@cloudflare/workers-oauth-provider";
 import type { RunSummary } from "../shared";
+import { escapeHtml as escape, pageHtml } from "./page";
+
+export { escape, pageHtml };
 
 // The parts of the MCP server (mcp.ts) that need no Workers runtime, so
 // they can be tested: which paths are MCP paths, how a run reads to an app,
@@ -47,17 +50,13 @@ export const RUN_PHASE_TEXT: Record<string, string> = {
   running: "working",
 };
 
-export function escape(value: string) {
-  return value.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
-}
-
 export function consentPage(details: ConsentDescription, handle: string, email: string) {
   const name = escape(details.clientName);
   const origin = details.clientDomain
     ? `Published by <b>${escape(details.clientDomain)}</b>.`
     : "This app named itself; powerhouse cannot verify the name.";
   return pageHtml(
-    `Allow ${name} to use powerhouse?`,
+    `Allow ${details.clientName} to use powerhouse?`,
     `<p>${origin} Access goes to <b>${escape(details.redirectHost)}</b>.</p>
      ${details.redirectIsLoopback ? "<p><b>This sends access to an app on your computer.</b> Continue only if you just started connecting from it.</p>" : ""}
      <p>As <b>${escape(email)}</b>, ${name} will be able to:</p>
@@ -65,14 +64,7 @@ export function consentPage(details: ConsentDescription, handle: string, email: 
      <p>Approvals (emails, writes to connected accounts) still happen only in powerhouse. You can remove this app any time in Settings > MCP.</p>
      <form method="post">
        <input type="hidden" name="handle" value="${escape(handle)}">
-       <p><button name="decision" value="approve" type="submit">Allow</button> <button name="decision" value="deny" type="submit">Deny</button></p>
+       <div class="actions"><button name="decision" value="approve" type="submit">Allow</button><button name="decision" value="deny" type="submit">Deny</button></div>
      </form>`,
   );
 }
-
-export function pageHtml(title: string, body: string) {
-  return `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${escape(title)}</title>
-<style>body{font:15px/1.6 system-ui,sans-serif;max-width:560px;margin:48px auto;padding:0 16px;color:light-dark(#1e1c1a,#ece7e0);background:light-dark(#fbfaf7,#221f1c);color-scheme:light dark}button{font:inherit;padding:6px 14px;border-radius:8px;border:1px solid light-dark(#d8d3cc,#3a3632);background:light-dark(#fff,#2b2724);color:inherit;cursor:pointer}button[value=approve]{background:light-dark(#5b54e8,#8f89ff);color:#fff;border-color:transparent}</style>
-<h1 style="font-size:20px">${escape(title)}</h1>${body}`;
-}
-

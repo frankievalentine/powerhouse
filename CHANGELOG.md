@@ -4,6 +4,15 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ## Unreleased
 
+### Fixed
+
+- After creating the GitHub App, GitHub sends you back to Settings > MCP with the next steps (choose repositories, sign in) instead of a plain page, and messages name Settings > MCP instead of the old Settings > Connections.
+- Pages powerhouse shows outside the app (the MCP Allow page, GitHub errors) use the app's look; an app name with special characters no longer shows escaped twice.
+
+### Changed
+
+- Finish setup and the README say to turn off preview builds for the Worker, so update pull requests no longer show a failed `wrangler preview` build.
+
 ## 1.1.0 (2026-10-22)
 
 ### Added

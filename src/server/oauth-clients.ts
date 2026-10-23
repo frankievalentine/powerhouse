@@ -104,7 +104,7 @@ export interface CreatedGitHubApp extends OAuthClient {
 /** Trades the manifest flow's one-time code (valid for an hour) for the new app's credentials. */
 export async function convertGitHubManifest(code: string, fetcher: typeof fetch = fetch): Promise<CreatedGitHubApp> {
   if (!/^[A-Za-z0-9_-]{1,100}$/.test(code)) {
-    throw new Error("GitHub sent back an invalid code. Start again from Settings > Connections.");
+    throw new Error("GitHub sent back an invalid code. Start again from Settings > MCP.");
   }
   const response = await fetcher(`https://api.github.com/app-manifests/${code}/conversions`, {
     headers: { accept: "application/vnd.github+json", "user-agent": "powerhouse", "x-github-api-version": "2022-11-28" },
@@ -113,13 +113,13 @@ export async function convertGitHubManifest(code: string, fetcher: typeof fetch 
   if (!response.ok) {
     throw new Error(
       response.status === 404 || response.status === 422
-        ? "GitHub no longer accepts this code (it lasts an hour and works once). Start again from Settings > Connections."
-        : `GitHub could not finish creating the app (${response.status}). Try again from Settings > Connections.`,
+        ? "GitHub no longer accepts this code (it lasts an hour and works once). Start again from Settings > MCP."
+        : `GitHub could not finish creating the app (${response.status}). Try again from Settings > MCP.`,
     );
   }
   const app = (await response.json()) as { client_id?: string; client_secret?: string; slug?: string; owner?: { login?: string } };
   if (!(app.client_id && app.client_secret && app.slug)) {
-    throw new Error("GitHub's answer was missing the app's credentials. Try again from Settings > Connections.");
+    throw new Error("GitHub's answer was missing the app's credentials. Try again from Settings > MCP.");
   }
   return { clientId: app.client_id, clientSecret: app.client_secret, owner: app.owner?.login ?? "", slug: app.slug };
 }

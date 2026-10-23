@@ -69,11 +69,13 @@ const PAGE_FIELDS: Partial<Record<PageId, (keyof OrgSettings)[]>> = {
  * changed are sent; the server validates them). Running jobs keep the
  * settings they were dispatched with.
  */
-export function SettingsSheet({ focus, onClose }: { focus?: "tools"; onClose: () => void }) {
+/** Where Settings opens: Status at Tools ("... are off. Set up"), or MCP (back from creating the GitHub App). */
+export type SettingsFocus = "tools" | "mcp";
+
+export function SettingsSheet({ focus, notice, onClose }: { focus?: SettingsFocus; notice?: string; onClose: () => void }) {
   const { dialogProps, close } = useModal(onClose);
   const { isAdmin } = useOrg();
-  // Opened from "... are off. Set up": straight to Status, at Tools.
-  const [page, setPage] = useState<PageId | null>(focus === "tools" ? "status" : null);
+  const [page, setPage] = useState<PageId | null>(focus === "tools" ? "status" : focus === "mcp" ? "mcp" : null);
   const current = PAGES.find((p) => p.id === page);
 
   return (
@@ -93,8 +95,9 @@ export function SettingsSheet({ focus, onClose }: { focus?: "tools"; onClose: ()
           </button>
         </header>
         <div className={styles.body}>
+          {notice && current && <p className={styles.notice}>{notice}</p>}
           {current ? (
-            <SettingsPage focus={focus} page={current.id} />
+            <SettingsPage focus={focus === "tools" ? "tools" : undefined} page={current.id} />
           ) : (
             <>
               <nav aria-label="Settings pages" className={styles.pageList}>

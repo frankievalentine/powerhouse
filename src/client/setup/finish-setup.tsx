@@ -201,6 +201,11 @@ export function FinishSetup() {
             },
           ]),
       {
+        action: { href: "https://dash.cloudflare.com/?to=/:account/workers-and-pages", label: "Open Workers & Pages" },
+        text: 'Open this Worker > Settings > Build > Branch control and untick "Enable non-production branch builds". Update pull requests then build once, when merged; otherwise each shows a failed preview build. powerhouse keeps preview addresses off, because Access protects only its main address.',
+        title: "Turn off preview builds",
+      },
+      {
         action: { href: "https://dash.cloudflare.com/profile/api-tokens", label: "Open API tokens" },
         text: 'Delete the "powerhouse setup" token. Nothing needs it any more.',
         title: "Delete the setup token",

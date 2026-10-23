@@ -1,4 +1,5 @@
 import type { DispatchResult } from "../../shared";
+import type { SettingsFocus } from "../dialogs/settings-sheet";
 import {
   createContext,
   type ReactNode,
@@ -80,7 +81,23 @@ export function PulseShell({ children, className }: { children: ReactNode; class
   const [dispatchError, setDispatchError] = useState<string | null>(null);
   const [rolesOpen, setRolesOpen] = useState(false);
   const [schedulesOpen, setSchedulesOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState<false | { section?: "tools" }>(false);
+  // ?settings=mcp opens Settings at MCP: GitHub sends the admin back there
+  // after creating the GitHub App (&github=created).
+  const [settingsOpen, setSettingsOpen] = useState<false | { section?: SettingsFocus; notice?: string }>(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("settings") !== "mcp") {
+      return false;
+    }
+    const created = params.get("github") === "created";
+    const url = new URL(window.location.href);
+    url.searchParams.delete("settings");
+    url.searchParams.delete("github");
+    window.history.replaceState(null, "", url);
+    return {
+      notice: created ? "GitHub App created. Choose the repositories it may reach, then click Sign in next to GitHub." : undefined,
+      section: "mcp",
+    };
+  });
   const [wide, setWide] = useState(() => window.innerWidth >= DOCK_MIN_WIDTH);
   const keyRef = useRef(0);
   const zRef = useRef(BASE_Z);
@@ -216,7 +233,9 @@ export function PulseShell({ children, className }: { children: ReactNode; class
         <Suspense fallback={null}>
           {rolesOpen && <RolesSheet onClose={() => setRolesOpen(false)} />}
           {schedulesOpen && <SchedulesSheet onClose={() => setSchedulesOpen(false)} />}
-          {settingsOpen && <SettingsSheet focus={settingsOpen.section} onClose={() => setSettingsOpen(false)} />}
+          {settingsOpen && (
+            <SettingsSheet focus={settingsOpen.section} notice={settingsOpen.notice} onClose={() => setSettingsOpen(false)} />
+          )}
         </Suspense>
         {palette && (
           <DispatchPalette
