@@ -1,4 +1,5 @@
 import { Output } from "ai";
+import type { DecisionModelId } from "../shared";
 import { clef } from "./clef";
 
 /** What the router sees of a role. */
@@ -44,10 +45,10 @@ export function clefRouteRequest(prompt: string, roles: readonly RoutableRole[])
 /** Below this probability the router's pick is a guess, and the fallback role takes the job. */
 export const ROUTE_CONFIDENCE = 0.5;
 
-/** The role Clef picks and how sure it is; throws when the call fails, so callers can fall back. */
-export async function clefRoute(ai: Ai, prompt: string, roles: readonly RoutableRole[]) {
+/** The role a decision model picks and how sure it is; throws when the call fails, so callers can fall back. */
+export async function clefRoute(ai: Ai, prompt: string, roles: readonly RoutableRole[], model?: DecisionModelId) {
   const { questions, state } = clefRouteRequest(prompt, roles);
-  const answer = (await clef(ai, state, questions)).role;
+  const answer = (await clef(ai, state, questions, model)).role;
   if (!answer?.choice || !roles.some((r) => r.id === answer.choice)) {
     throw new Error("The router returned no usable role.");
   }

@@ -1,4 +1,12 @@
-import { AUTO_MODEL, DEFAULT_MODEL, isRepoSlug, modelInfo, type OrgSettings, SETTINGS_LIMITS } from "../shared";
+import {
+  AUTO_MODEL,
+  BACKUP_ROUTERS,
+  type BackupRouterId,
+  DEFAULT_BACKUP_ROUTER,
+  isRepoSlug,
+  type OrgSettings,
+  SETTINGS_LIMITS,
+} from "../shared";
 import { z } from "zod";
 import { DEFAULT_ROLE_ID, hostList, modelId } from "./roles";
 import { isTimeZone } from "./schedule-rules";
@@ -27,7 +35,7 @@ export function defaultSettings(orgId: string): OrgSettings {
     maxConcurrentJobs: 10,
     maxSteps: 8,
     orgName: orgId,
-    routerModel: DEFAULT_MODEL,
+    routerModel: DEFAULT_BACKUP_ROUTER,
     timeZone: "",
     website: "",
     repository: "",
@@ -53,8 +61,7 @@ export const settingsInput = z
     maxConcurrentJobs: z.number().int().min(maxConcurrentJobs.min).max(maxConcurrentJobs.max),
     maxSteps: z.number().int().min(maxSteps.min).max(maxSteps.max),
     orgName: z.string().trim().min(1).max(SETTINGS_LIMITS.orgName),
-    // The backup router calls Workers AI directly, without the gateway.
-    routerModel: modelId.refine((id) => modelInfo(id)?.provider === "workers-ai", "Pick a Workers AI model"),
+    routerModel: z.enum(BACKUP_ROUTERS.map((m) => m.id) as [BackupRouterId, ...BackupRouterId[]], { message: "Pick a decision model" }),
     timeZone: z.string().refine((value) => value === "" || isTimeZone(value), "Not a known time zone"),
     website: z
       .string()

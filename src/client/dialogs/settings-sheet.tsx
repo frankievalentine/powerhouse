@@ -1,5 +1,6 @@
 import {
   AUTO_MODEL,
+  BACKUP_ROUTERS,
   CONNECTION_CATALOG,
   type ConnectionInfo,
   type FeatureFailure,
@@ -431,13 +432,20 @@ function JobsFields({ draft, set }: OrgForm) {
         </label>
         <label className={styles.field}>
           <span className={styles.label}>Backup router model</span>
-          <span className={styles.hint}>Picks the role only when Clef-Flash is unavailable.</span>
+          <span className={styles.hint}>
+            Another Cloudflare decision model, which picks the role only when Clef-Flash is unavailable. Billed per input
+            token; both run on Workers Free.
+          </span>
           <select
             className={styles.input}
             onChange={(e) => set("routerModel", e.target.value as OrgSettings["routerModel"])}
             value={draft.routerModel}
           >
-            <ModelOptions only="workers-ai" providers={state.providers} />
+            {BACKUP_ROUTERS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.label}: {m.note} (${m.price} per million input tokens)
+              </option>
+            ))}
           </select>
         </label>
       </section>

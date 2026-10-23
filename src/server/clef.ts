@@ -1,3 +1,5 @@
+import { type DecisionModelId, PRIMARY_ROUTER } from "../shared";
+
 /**
  * Clef decision models on Workers AI: given a state and typed questions,
  * they return a probability for every option of every question in one pass,
@@ -5,7 +7,7 @@
  * pick from a list (routing, suggesting skills).
  */
 
-export const CLEF_MODEL = "@cf/cloudflare/clef-flash";
+export const CLEF_MODEL = PRIMARY_ROUTER;
 
 export type ClefQuestion =
   | { type: "choice"; instructions: string; criteria: Record<string, string> }
@@ -19,14 +21,21 @@ export interface ClefAnswer {
   noul?: number;
 }
 
-/** Throws when the call fails, so callers can fall back. */
-export async function clef(ai: Ai, state: string, questions: Record<string, ClefQuestion>) {
+/** A decision answers in well under a second; one that takes longer than this has stalled. */
+const CLEF_TIMEOUT_MS = 10_000;
+
+/** Throws when the call fails or stalls, so callers can fall back. */
+export async function clef(ai: Ai, state: string, questions: Record<string, ClefQuestion>, model: DecisionModelId = CLEF_MODEL) {
   // Decision models are not in the binding's generated model list. Called as
   // a method: the binding needs its `this`.
   const binding = ai as unknown as {
     run(model: string, inputs: unknown): Promise<{ answers?: Record<string, ClefAnswer> }>;
   };
-  const { answers } = await binding.run(CLEF_MODEL, { questions, state });
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${model} did not answer within ${CLEF_TIMEOUT_MS / 1000} seconds.`)), CLEF_TIMEOUT_MS);
+  });
+  const { answers } = await Promise.race([binding.run(model, { questions, state }), stalled]).finally(() => clearTimeout(timer));
   if (!answers) {
     throw new Error("The decision model returned no answers.");
   }

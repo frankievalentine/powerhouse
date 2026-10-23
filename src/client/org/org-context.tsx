@@ -146,7 +146,7 @@ export function OrgProvider({ me, children }: { me: Me; children: ReactNode }) {
       maxConcurrentJobs: 10,
       maxSteps: 8,
       orgName: me.orgId,
-      routerModel: "@cf/moonshotai/kimi-k2.7-code",
+      routerModel: "@cf/cloudflare/clef",
       timeZone: "",
     website: "",
     repository: "",

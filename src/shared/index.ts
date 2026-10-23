@@ -205,6 +205,27 @@ export const MODELS = [
 }[];
 
 export type ModelId = (typeof MODELS)[number]["id"];
+
+/**
+ * Cloudflare's Clef decision models on Workers AI (checked 2026-10-22): they
+ * return a probability for every option in one pass, in well under a second,
+ * and run on Workers Free. Clef-Flash routes every prompt; the backup router
+ * is one of the others. All charge for input tokens only.
+ */
+export const DECISION_MODELS = [
+  { id: "@cf/cloudflare/clef-flash", label: "Clef-Flash", note: "9B; routes every prompt", price: 0.038 },
+  { id: "@cf/cloudflare/clef", label: "Clef", note: "27B", price: 0.24 },
+  { id: "@cf/cloudflare/clef-omni", label: "Clef-Omni", note: "30B mixture of experts, 3B active", price: 0.15 },
+] as const;
+
+export type DecisionModelId = (typeof DECISION_MODELS)[number]["id"];
+/** Routes every prompt. */
+export const PRIMARY_ROUTER: DecisionModelId = "@cf/cloudflare/clef-flash";
+/** Routes when the primary fails: the decision models other than it. */
+export const BACKUP_ROUTERS = DECISION_MODELS.filter((m) => m.id !== PRIMARY_ROUTER);
+export type BackupRouterId = (typeof BACKUP_ROUTERS)[number]["id"];
+/** Clef routed 95% of route:eval's prompts right, Clef-Omni 90% (2026-10-22). */
+export const DEFAULT_BACKUP_ROUTER: BackupRouterId = "@cf/cloudflare/clef";
 /** The open-weight model used when no vendor is set up, and for the backup router. */
 export const DEFAULT_MODEL: ModelId = "@cf/moonshotai/kimi-k2.7-code";
 /** The job model setting that picks the best model the deployment can reach. */
@@ -286,7 +307,8 @@ export interface OrgSettings {
   maxSteps: number;
   /** Shown in the header instead of the Access team id. */
   orgName: string;
-  routerModel: ModelId;
+  /** The decision model that routes when Clef-Flash fails. Saved chat models from earlier versions read as Clef. */
+  routerModel: BackupRouterId;
   /** IANA time zone schedules run in; empty until someone sets it (schedules then use UTC). */
   timeZone: string;
   /** The organization's website (https), for jobs and for suggestions that use {website}. Empty when not set. */

@@ -3,7 +3,6 @@ import {
   CONNECTION_CATALOG,
   type ConnectionInfo,
   type ConnectionToolInfo,
-  DEFAULT_MODEL,
   type DispatchResult,
   isNewerVersion,
   type JobInput,
@@ -12,7 +11,10 @@ import {
   type UpdateStatus,
   type ModelProvider,
   type AttachmentInfo,
+  BACKUP_ROUTERS,
+  DEFAULT_BACKUP_ROUTER,
   LIVE_PHASES,
+  PRIMARY_ROUTER,
   MEMORY_LIMITS,
   type MemoryInfo,
   MODELS,
@@ -44,7 +46,6 @@ import {
 } from "agents";
 import { generateText } from "ai";
 import { withVoiceInput, WorkersAINova3STT } from "agents/voice";
-import { createWorkersAI } from "workers-ai-provider";
 import { MEMBER_EMAIL_HEADER } from "./auth";
 import { applyDeploymentConfig, deployment } from "./deployment";
 import { devEmail } from "./dev";
@@ -70,7 +71,7 @@ import {
   RETIRED_SUGGESTIONS,
   roleInput,
 } from "./roles";
-import { clefRoute, ROUTE_CONFIDENCE, routeRequest } from "./router";
+import { clefRoute, ROUTE_CONFIDENCE } from "./router";
 import { isTimeZone, nextRunAt } from "./schedule-rules";
 import { MISSED_RUN_GRACE_MS, SCHEDULE_LABELS, type ScheduleInput, type StoredSchedule, scheduleInput } from "./schedules";
 import { defaultSettings, SETTINGS_LABELS, type SettingsInput, settingsInput } from "./settings";
@@ -78,7 +79,6 @@ import { type PushOptions, type PushSubscriptionJSON, pushEndpoint, sendPush, va
 import { suggestSkills } from "./clef";
 import { skillCatalog } from "./skills";
 import { knownTools } from "./tools";
-import { TRACE_NAMES, tracedAI } from "./tracing";
 import { safeError } from "./log";
 
 /** Role fields as the roles editor labels them, for validation messages. */
@@ -1998,8 +1998,9 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
     if (settings.jobModel !== AUTO_MODEL && !KNOWN_MODELS.has(settings.jobModel)) {
       settings.jobModel = AUTO_MODEL;
     }
-    if (!KNOWN_MODELS.has(settings.routerModel) || !settings.routerModel.startsWith("@cf/")) {
-      settings.routerModel = DEFAULT_MODEL;
+    // Earlier versions saved a chat model (Kimi and others) as the backup router.
+    if (!BACKUP_ROUTERS.some((m) => m.id === settings.routerModel)) {
+      settings.routerModel = DEFAULT_BACKUP_ROUTER;
     }
     return settings;
   }
@@ -2011,11 +2012,11 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
   }
 
   /**
-   * Routes with the Clef decision model, which returns a probability for
-   * every role in a fraction of a second. A low-confidence pick goes to the
-   * fallback role instead, and is marked unsure. If the Clef call fails, a
-   * chat model routes as before (settings.routerModel); with routing off,
-   * or on any other failure, the fallback role takes the job, so a dispatch
+   * Routes with decision models, which return a probability for every role
+   * in a fraction of a second: Clef-Flash, then the backup router
+   * (settings.routerModel) if that call fails. A low-confidence pick goes to
+   * the fallback role instead, and is marked unsure. With routing off, or
+   * when both calls fail, the fallback role takes the job, so a dispatch
    * never fails on routing alone.
    */
   private async route(prompt: string, roles: RoleConfig[], settings: OrgSettings) {
@@ -2023,28 +2024,16 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
     if (!settings.autoRoute || roles.length < 2) {
       return { role: fallback, unsure: false };
     }
-    try {
-      const { probability, roleId } = await clefRoute(this.env.AI, prompt, roles);
-      const role = roles.find((r) => r.id === roleId);
-      if (role && probability >= ROUTE_CONFIDENCE) {
-        return { role, unsure: false };
+    for (const model of [PRIMARY_ROUTER, settings.routerModel]) {
+      try {
+        const { probability, roleId } = await clefRoute(this.env.AI, prompt, roles, model);
+        const role = roles.find((r) => r.id === roleId);
+        return role && probability >= ROUTE_CONFIDENCE ? { role, unsure: false } : { role: fallback, unsure: true };
+      } catch (error) {
+        console.warn(`Routing with ${model} failed`, safeError(error));
       }
-      return { role: fallback, unsure: true };
-    } catch (error) {
-      console.warn("Clef routing failed, routing with the backup model", safeError(error));
     }
-    try {
-      const { output } = await tracedAI(this.env).generateText({
-        model: createWorkersAI({ binding: this.env.AI })(settings.routerModel),
-        ...routeRequest(prompt, roles),
-        runtimeContext: { agentId: this.name },
-        telemetry: { functionId: TRACE_NAMES.router, includeRuntimeContext: { agentId: true } },
-      });
-      return { role: roles.find((r) => r.id === output) ?? fallback, unsure: false };
-    } catch (error) {
-      console.warn("Role routing failed, using the fallback role", safeError(error));
-      return { role: fallback, unsure: true };
-    }
+    return { role: fallback, unsure: true };
   }
 
   private run(runId: string) {

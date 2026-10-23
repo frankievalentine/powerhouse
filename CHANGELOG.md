@@ -11,6 +11,7 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ### Changed
 
+- The backup router, which picks the role when Clef-Flash is unavailable, is now a Cloudflare decision model: Clef (the default) or Clef-Omni, in Settings > Jobs. It used to be a chat model (Kimi by default), which took 20 seconds or more and needed Workers Paid. A backup router saved by an earlier version reads as Clef. Each routing call now gives up after 10 seconds, so a stalled call no longer leaves a job picking a role.
 - Finish setup and the README say to turn off preview builds for the Worker, so update pull requests no longer show a failed `wrangler preview` build.
 
 ## 1.1.0 (2026-10-22)

@@ -84,7 +84,7 @@ Rerunning setup is safe: it skips what is done. It is also how you update (see [
 
 - **Org agent:** one per Cloudflare Access team. It holds roles, settings, connections and schedules, routes prompts, dispatches jobs (at most 10 at a time) and keeps the live run list every member sees.
 - **Job agents:** one per job, as sub-agents of the Org ([Think](https://developers.cloudflare.com/agents/)). Each keeps its own conversation and tools, and gets its own browser when it needs one.
-- **Models:** jobs run on Claude Opus 5.5 (or GPT-6 Sol) through your AI Gateway by default. Open-weight Workers AI models (Kimi K2.7 Code, DeepSeek, GLM, Qwen) are the alternative, per org or per role. Routing and skill suggestions use Clef-Flash.
+- **Models:** jobs run on Claude Opus 5.5 (or GPT-6 Sol) through your AI Gateway by default. Open-weight Workers AI models (Kimi K2.7 Code, DeepSeek, GLM, Qwen) are the alternative, per org or per role. Routing and skill suggestions use Clef-Flash, with Clef (or Clef-Omni, in Settings > Jobs) routing if Clef-Flash is unavailable; all three are Cloudflare decision models that run on Workers Free.
 - **Stack:** Cloudflare Workers, Durable Objects, AI Gateway, Workers AI, Hono, Vite and React, assistant-ui.
 
 ## What it sets up in your Cloudflare account

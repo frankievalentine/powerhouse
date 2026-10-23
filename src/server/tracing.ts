@@ -15,4 +15,4 @@ export function tracedAI(env: Env) {
 }
 
 /** Shared agent names keep the dashboard to one row per kind of work. */
-export const TRACE_NAMES = { job: "powerhouse-job", router: "powerhouse-router" } as const;
+export const TRACE_NAMES = { job: "powerhouse-job" } as const;
