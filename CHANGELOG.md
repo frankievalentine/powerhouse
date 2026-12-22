@@ -4,6 +4,8 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ## Unreleased
 
+## 1.1.2 (2026-12-22)
+
 ### Added
 
 - Claude Opus 5.6, Claude Sonnet 5.6 and GPT-6.2 Sol, for the org default or a role. The automatic choice is still Claude Opus 5.5, then GPT-6 Sol. Claude Opus 5.6 needs 30-day data retention, so it does not work for Anthropic accounts with zero data retention.
