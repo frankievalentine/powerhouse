@@ -24,6 +24,7 @@ import {
   summaryModelFor,
 } from "../shared";
 import { type Connection, type ConnectionContext, callable } from "agents";
+import { CHAT_MESSAGE_TYPES } from "agents/chat";
 import type { ContextConfig } from "agents/context";
 import { createCompactFunction } from "agents/sessions";
 import { Browser, browserRun, DurableBrowserSessionStore } from "agents/browser";
@@ -510,6 +511,13 @@ export class JobAgent extends Think<Env> {
    * lifecycle at every turn boundary.
    */
   async onChatResponse(result: ChatResponseResult) {
+    // An open tab draws a reply that continues after an approval into the
+    // message before it, then gets it again as its own message, so it shows
+    // twice until a reload (cloudflare/agents#2503). Sending the stored
+    // messages once the turn has ended replaces both with the real transcript.
+    if (result.continuation) {
+      this.broadcast(JSON.stringify({ messages: this.messages, type: CHAT_MESSAGE_TYPES.CHAT_MESSAGES }));
+    }
     const takeover = this.jobValue("takeover");
     // The browser is closed after every turn so it never idles on Browser Run
     // time, except while a person is needed to continue in it: a takeover, or

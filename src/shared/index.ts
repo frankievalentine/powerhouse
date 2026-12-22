@@ -177,9 +177,12 @@ export type ModelProvider = "anthropic" | "openai" | "workers-ai";
  */
 export const MODELS = [
   { id: "anthropic/claude-opus-5-5", label: "Claude Opus 5.5", provider: "anthropic", tested: true, workersPaid: false, price: { input: 4, output: 20 }, contextWindow: 1_000_000 },
+  { id: "anthropic/claude-opus-5-6", label: "Claude Opus 5.6", provider: "anthropic", tested: false, workersPaid: false, price: { input: 4, output: 20 }, contextWindow: 1_000_000 },
+  { id: "anthropic/claude-sonnet-5-6", label: "Claude Sonnet 5.6", provider: "anthropic", tested: false, workersPaid: false, price: { input: 2, output: 10 }, contextWindow: 1_000_000 },
   { id: "anthropic/claude-sonnet-5-5", label: "Claude Sonnet 5.5", provider: "anthropic", tested: false, workersPaid: false, price: { input: 2, output: 10 }, contextWindow: 1_000_000 },
   { id: "anthropic/claude-haiku-5-5", label: "Claude Haiku 5.5", provider: "anthropic", tested: false, workersPaid: false, price: { input: 0.1, output: 0.5 }, contextWindow: 1_000_000 },
   { id: "openai/gpt-6-sol", label: "GPT-6 Sol", provider: "openai", tested: false, workersPaid: false, price: { input: 2, output: 10 }, contextWindow: 1_050_000 },
+  { id: "openai/gpt-6.2-sol", label: "GPT-6.2 Sol", provider: "openai", tested: false, workersPaid: false, price: { input: 2, output: 10 }, contextWindow: 1_050_000 },
   { id: "openai/gpt-6-luna", label: "GPT-6 Luna", provider: "openai", tested: false, workersPaid: false, price: { input: 0.1, output: 0.5 }, contextWindow: 1_050_000 },
   { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", label: "DeepSeek V4.1 Flash", provider: "workers-ai", tested: true, workersPaid: true, price: { input: 0.3, output: 1.2 }, contextWindow: 1_048_576 },
   { id: "@cf/zai-org/glm-5.3", label: "GLM 5.3", provider: "workers-ai", tested: false, workersPaid: true, price: { input: 1.4, output: 4.4 }, contextWindow: 1_048_576 },

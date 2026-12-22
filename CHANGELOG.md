@@ -4,6 +4,19 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ## Unreleased
 
+### Added
+
+- Claude Opus 5.6, Claude Sonnet 5.6 and GPT-6.2 Sol, for the org default or a role. The automatic choice is still Claude Opus 5.5, then GPT-6 Sol. Claude Opus 5.6 needs 30-day data retention, so it does not work for Anthropic accounts with zero data retention.
+
+### Fixed
+
+- With the job window open, the answer after an approval showed twice until you reloaded.
+- `bun run dev` failed on a clean install ("Could not resolve just-bash").
+
+### Changed
+
+- Dependencies are updated, including the Anthropic and OpenAI providers, which now know the new models.
+
 ## 1.1.1 (2026-12-21)
 
 ### Fixed

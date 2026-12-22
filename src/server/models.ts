@@ -49,8 +49,8 @@ export function gatewayModel(env: Env, id: string, metadata?: GatewayMetadata) {
 }
 
 /**
- * Per-turn provider options for a model. Claude Opus 5.5 defaults to
- * medium effort; multi-step tool work does better at high.
+ * Per-turn provider options for a model. Claude Opus 5.5 and the 5.6 models
+ * default to medium effort; multi-step tool work does better at high.
  */
 export function providerOptionsFor(id: string): Record<string, Record<string, string>> | undefined {
   return modelInfo(id)?.provider === "anthropic" ? { anthropic: { effort: "high" } } : undefined;
