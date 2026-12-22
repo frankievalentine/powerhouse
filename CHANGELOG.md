@@ -4,15 +4,21 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ## Unreleased
 
+## 1.1.1 (2026-12-21)
+
 ### Fixed
 
+- Jobs on Kimi K2.7 Code, Kimi K2.6 or GLM 5.3 Flash failed: Cloudflare shut those models off on November 20, 2026. They are gone from the model lists. Settings and roles that named one use the automatic choice or the org's default, and a follow-up on an older job runs on the new default open model.
 - After creating the GitHub App, GitHub sends you back to Settings > MCP with the next steps (choose repositories, sign in) instead of a plain page, and messages name Settings > MCP instead of the old Settings > Connections.
 - Pages powerhouse shows outside the app (the MCP Allow page, GitHub errors) use the app's look; an app name with special characters no longer shows escaped twice.
 
 ### Changed
 
+- The default open model, used when neither Claude nor GPT is set up, is now DeepSeek V4.1 Flash. Like Kimi before it, it needs Workers Paid.
 - The backup router, which picks the role when Clef-Flash is unavailable, is now a Cloudflare decision model: Clef (the default) or Clef-Omni, in Settings > Jobs. It used to be a chat model (Kimi by default), which took 20 seconds or more and needed Workers Paid. A backup router saved by an earlier version reads as Clef. Each routing call now gives up after 10 seconds, so a stalled call no longer leaves a job picking a role.
+- Setup no longer opens the MCP paths in Cloudflare Access. Turning on Settings > MCP does, with a one-time token, so deployments that do not use MCP no longer get Cloudflare's "Overprovisioned Access Policies" finding. If yours has it and MCP is off, delete the Access application "powerhouse apps (MCP)". Settings > MCP now checks whether apps can get through, and offers the step again if the application is gone.
 - Finish setup and the README say to turn off preview builds for the Worker, so update pull requests no longer show a failed `wrangler preview` build.
+- Dependencies are updated, which fixes known security issues in Hono, the MCP SDK and the development tools.
 
 ## 1.1.0 (2026-10-22)
 
