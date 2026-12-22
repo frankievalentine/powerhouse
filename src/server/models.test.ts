@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AUTO_MODEL, DEFAULT_MODEL, estimateCostUsd, MODELS, resolveModel, summaryModelFor } from "../shared";
+import { AUTO_MODEL, DEFAULT_MODEL, estimateCostUsd, knownModel, MODELS, resolveModel, summaryModelFor } from "../shared";
 import { isSpendLimit, modelSetupFailure } from "./models";
 
 describe("estimateCostUsd", () => {
@@ -49,6 +49,15 @@ describe("resolveModel", () => {
   test("an unknown or removed model resolves like automatic", () => {
     expect(resolveModel("@cf/openai/gpt-oss-120b", ["anthropic"])).toBe("anthropic/claude-opus-5-5");
     expect(resolveModel(null, [])).toBe(DEFAULT_MODEL);
+  });
+});
+
+describe("knownModel", () => {
+  test("a saved model Workers AI has retired reads as none", () => {
+    // Shut off on 2026-11-20; roles and jobs saved before still name them.
+    expect(knownModel("@cf/moonshotai/kimi-k2.7-code")).toBeNull();
+    expect(knownModel(null)).toBeNull();
+    expect(knownModel(DEFAULT_MODEL)).toBe(DEFAULT_MODEL);
   });
 });
 

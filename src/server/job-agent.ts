@@ -17,6 +17,7 @@ import {
   estimateCostUsd,
   type JobInput,
   type JobSettings,
+  knownModel,
   modelInfo,
   type PreviousReport,
   type RoleConfig,
@@ -737,9 +738,12 @@ export class JobAgent extends Think<Env> {
   /** Jobs dispatched before settings existed have none stored; use the defaults they ran with. */
   private jobSettings(): JobSettings {
     const stored = this.jobValue("settings");
-    return stored
-      ? (JSON.parse(stored) as JobSettings)
-      : { approveBrowserActions: false, blockedHosts: [], maxSteps: 8, model: DEFAULT_MODEL };
+    if (stored) {
+      const settings = JSON.parse(stored) as JobSettings;
+      // A follow-up on a job whose model was removed since runs on the default open model.
+      return { ...settings, model: knownModel(settings.model) ?? DEFAULT_MODEL };
+    }
+    return { approveBrowserActions: false, blockedHosts: [], maxSteps: 8, model: DEFAULT_MODEL };
   }
 }
 

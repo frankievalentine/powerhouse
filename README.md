@@ -84,7 +84,7 @@ Rerunning setup is safe: it skips what is done. It is also how you update (see [
 
 - **Org agent:** one per Cloudflare Access team. It holds roles, settings, connections and schedules, routes prompts, dispatches jobs (at most 10 at a time) and keeps the live run list every member sees.
 - **Job agents:** one per job, as sub-agents of the Org ([Think](https://developers.cloudflare.com/agents/)). Each keeps its own conversation and tools, and gets its own browser when it needs one.
-- **Models:** jobs run on Claude Opus 5.5 (or GPT-6 Sol) through your AI Gateway by default. Open-weight Workers AI models (Kimi K2.7 Code, DeepSeek, GLM, Qwen) are the alternative, per org or per role. Routing and skill suggestions use Clef-Flash, with Clef (or Clef-Omni, in Settings > Jobs) routing if Clef-Flash is unavailable; all three are Cloudflare decision models that run on Workers Free.
+- **Models:** jobs run on Claude Opus 5.5 (or GPT-6 Sol) through your AI Gateway by default. Open-weight Workers AI models (DeepSeek V4.1 Flash, GLM, Qwen) are the alternative, per org or per role. Routing and skill suggestions use Clef-Flash, with Clef (or Clef-Omni, in Settings > Jobs) routing if Clef-Flash is unavailable; all three are Cloudflare decision models that run on Workers Free.
 - **Stack:** Cloudflare Workers, Durable Objects, AI Gateway, Workers AI, Hono, Vite and React, assistant-ui.
 
 ## What it sets up in your Cloudflare account
@@ -100,7 +100,7 @@ Everything powerhouse runs on lives in your own Cloudflare account. Setup (the F
 | **Workers KV** | One namespace (`OAUTH_KV`) for the apps members connect over MCP (Claude, ChatGPT, Cursor) | Created automatically on the first deploy | Free |
 | **Workers AI** | Routing prompts to roles, skill suggestions, turning documents and web pages into text, open-weight models if you pick them, and voice if you turn it on | Nothing to create (the `AI` binding) | Free daily allowance; some open models need Workers Paid |
 | **AI Gateway** (`powerhouse`) | Claude and GPT, with your provider keys or Cloudflare credits; logs, spend limits; web search | Setup | Free (models are billed by their provider or your credits) |
-| **Zero Trust: Access** | Sign-in. A login method (One-time PIN codes by email, if you have none), the **powerhouse members** policy (who may sign in), the **powerhouse** application for your hostname, and **powerhouse apps (MCP)** with its Bypass policy, which lets MCP clients reach `/mcp`, `/oauth/*` and `/.well-known/*` (powerhouse answers there only when an admin turns it on) | You turn on Zero Trust; setup creates the rest | Free plan (asks for a payment method) |
+| **Zero Trust: Access** | Sign-in. A login method (One-time PIN codes by email, if you have none), the **powerhouse members** policy (who may sign in), and the **powerhouse** application for your hostname. If an admin turns on Settings > MCP, that adds **powerhouse apps (MCP)** with its Bypass policy, which lets MCP clients reach `/mcp`, `/oauth/*` and `/.well-known/*` | You turn on Zero Trust; setup creates the rest | Free plan (asks for a payment method) |
 
 **With Deploy to Cloudflare:** a copy of this repository in your GitHub account, and **Workers Builds**, which deploys it on every push and when you merge an update pull request.
 
@@ -132,7 +132,7 @@ Browsers close at the end of every turn, and stay open for up to five minutes on
 - **Untrusted content:** pages, search results, connection results and server-written tool descriptions are marked as untrusted for the model. The app's Content-Security-Policy stops model output from loading images or contacting other sites.
 - **Keys and tokens:** AI provider keys live on your AI Gateway; connection tokens live in your Org's storage; the setup token is used once and never saved.
 - **Admins and members:** Access decides who may sign in. Admins change settings, roles and connections, and can act on anyone's jobs and schedules; members send jobs and act on their own, and can watch everyone else's. The email you set up with is an admin (`--admins` names others); admins add more in Settings > Members.
-- **MCP server:** off until an admin turns it on in Settings. Members then connect Claude, ChatGPT or Cursor to `https://<your powerhouse>/mcp`; the app opens powerhouse's Allow page, behind Access, and gets a token that acts as that member (an hour, refreshed for up to 30 days). Approvals still happen only in powerhouse. Members remove their apps in Settings; admins can disconnect a member's apps in Settings > Members, which matters when someone leaves, since removing them from Access does not end tokens they already have. Turning the switch off stops every app at once. MCP clients reach `/mcp`, `/oauth/*` and `/.well-known/*` without an Access session, so setup adds a second Access application for those paths with a Bypass policy; while the switch is off, they answer 404.
+- **MCP server:** off until an admin turns it on in Settings. Members then connect Claude, ChatGPT or Cursor to `https://<your powerhouse>/mcp`; the app opens powerhouse's Allow page, behind Access, and gets a token that acts as that member (an hour, refreshed for up to 30 days). Approvals still happen only in powerhouse. Members remove their apps in Settings; admins can disconnect a member's apps in Settings > Members, which matters when someone leaves, since removing them from Access does not end tokens they already have. Turning the switch off stops every app at once. MCP clients reach `/mcp`, `/oauth/*` and `/.well-known/*` without an Access session, so turning it on includes a step that adds a second Access application for those paths with a Bypass policy. powerhouse checks each app's token there itself. Cloudflare's Security Insights may list that policy as "Overprovisioned Access Policies"; it is expected while MCP is on. While the switch is off, the paths answer 404, and you can delete the application to close them at Access too.
 - **Live View links** are bearer credentials: fetched only when you open the browser, never stored and never given to the model. **Trace payloads** can contain personal data and are off unless you set `TRACE_PAYLOADS` to `"on"`.
 
 ## Configure
@@ -171,10 +171,9 @@ Working on powerhouse's code? [CONTRIBUTING.md](CONTRIBUTING.md) covers local de
 
 Settings > MCP lets members start jobs and read their results from Claude, ChatGPT or Cursor (see Security for how sign-in works). An admin turns it on there.
 
-It needs an Access bypass for the MCP paths, which setup creates. Deployments set up before 2026-10-22:
+Apps need an Access bypass for the MCP paths. Once an admin turns MCP on, Settings > MCP shows "One step left" if it is missing: create the one-time API token from its link, paste it, and powerhouse adds the Access application (the token is used once and not kept).
 
-- **From a copy on your computer:** run `node setup.mjs` again; it asks for a token once to add the bypass.
-- **With Deploy to Cloudflare:** Settings > MCP shows "One step left" once an admin turns it on: create the one-time API token from its link, paste it, and powerhouse adds the Access application (the token is used once and not kept). By hand instead: Zero Trust > Access controls > Applications > Add an application > Self-hosted, named "powerhouse apps (MCP)", with your powerhouse hostname three times and the paths `mcp`, `oauth/*` and `.well-known/*`, and a policy with the action Bypass that includes Everyone.
+By hand instead, for example on a custom domain: Zero Trust > Access controls > Applications > Add an application > Self-hosted, named "powerhouse apps (MCP)", with your powerhouse hostname three times and the paths `mcp`, `oauth/*` and `.well-known/*`, and a policy with the action Bypass that includes Everyone.
 
 ## Updating
 

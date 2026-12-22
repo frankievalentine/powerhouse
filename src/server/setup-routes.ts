@@ -6,7 +6,7 @@ import { safeError } from "./log";
 import { isRepoSlug } from "../shared";
 import { toBase64Url } from "./web-push";
 
-/** The MCP paths' Access bypass, as setup.mjs creates it (same names, so either can update it). */
+/** The MCP paths' Access bypass. setup.mjs --remove deletes it by these names. */
 const MCP_APP_NAME = "powerhouse apps (MCP)";
 const MCP_POLICY_NAME = "powerhouse apps (MCP clients)";
 const MCP_PATHS = ["mcp", "oauth/*", ".well-known/*"];
@@ -140,9 +140,10 @@ async function claim(token: string, url: string): Promise<Claim> {
 /**
  * MCP clients (Claude, ChatGPT, Cursor) reach /mcp, /oauth/* and
  * /.well-known/* without an Access session: a second, more specific Access
- * application bypasses Access on those paths only, as setup.mjs's
- * mcpAccessApplication does (same names, so either can update it). The
- * Worker answers them only when Settings > MCP is on.
+ * application bypasses Access on those paths only. Added when an admin turns
+ * MCP on, not by setup: Cloudflare's Security Insights flags a policy that
+ * lets everyone through, so only deployments that use it should have one.
+ * The Worker answers these paths only while Settings > MCP is on.
  */
 async function mcpAccessBypass(cf: ReturnType<typeof api>, acct: string, host: string) {
   const policies = await cf.must<{ id: string; name: string }[]>("GET", `${acct}/access/policies`, "list Access policies");
@@ -178,9 +179,8 @@ const MCP_TOKEN_URL =
   `&zoneId=all&name=${encodeURIComponent("powerhouse access step")}`;
 
 /**
- * Settings > MCP, for deployments made before the MCP
- * bypass existed: an admin pastes a one-time token, which adds the Access
- * application and is then dropped. Mounted under /api (behind Access); the
+ * Settings > MCP, once an admin turns it on: they paste a one-time token,
+ * which adds the Access application and is then dropped. Mounted under /api (behind Access); the
  * admin check is passed in by the caller, which can reach Org.
  */
 export const mcpAccessRoutes = new Hono<{ Bindings: Env; Variables: { email: string; orgId: string } }>();
@@ -199,8 +199,6 @@ mcpAccessRoutes.post("/", async (c) => {
     }
     const found = await claim(token.trim(), c.req.url);
     await mcpAccessBypass(api(token.trim()), `/accounts/${found.accountId}`, found.host);
-    await deployment(c.env).setMcpAccess();
-    await org.refreshMcpAccess();
     return c.json({ ok: true });
   } catch (error) {
     return c.json(problem(error), 400);
@@ -358,9 +356,6 @@ setupRoutes.post("/finish", async (c) => {
       : await cf.must<{ aud: string }>("POST", `${acct}/access/apps`, "create the Access application", appBody);
     steps.push(`Protected ${found.host} with Cloudflare Access`);
 
-    await mcpAccessBypass(cf, acct, found.host);
-    steps.push("Let apps such as Claude reach powerhouse's MCP paths (answered once an admin turns it on in Settings)");
-
     // AI Gateway, like setup.mjs: authentication on, logs on, caching off.
     let aiGatewayId: string | undefined;
     if (ai !== "skip") {
@@ -398,7 +393,6 @@ setupRoutes.post("/finish", async (c) => {
       webSearch,
       website: website || undefined,
       repository: repository || undefined,
-      mcpAccess: true,
     };
     // Takes effect on the next request: auth.ts caches only saved settings.
     await deployment(c.env).save(config);

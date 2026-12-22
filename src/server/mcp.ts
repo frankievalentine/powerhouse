@@ -22,7 +22,7 @@ export { isMcpPath } from "./mcp-text";
  * Claude, ChatGPT or Cursor. The Worker's own Access sign-in is the login:
  * /authorize sits behind Access, so the consent page knows who the member is
  * and issues a grant carrying their email. Everything else here is public to
- * the internet (setup gives these paths an Access bypass) and answers 404
+ * the internet (Settings > MCP gives these paths an Access bypass) and answers 404
  * while an admin has the feature off.
  */
 

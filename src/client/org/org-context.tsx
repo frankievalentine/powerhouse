@@ -129,7 +129,6 @@ export function OrgProvider({ me, children }: { me: Me; children: ReactNode }) {
     // Off until the Org says otherwise, so the picker never flashes for an existing org.
     teamPending: false,
     memoryProposals: 0,
-    mcpAccessReady: false,
     // Replaced by the Org's state as soon as the socket opens.
     settings: {
       approveBrowserActions: false,

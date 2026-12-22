@@ -13,6 +13,7 @@ import {
   type AttachmentInfo,
   BACKUP_ROUTERS,
   DEFAULT_BACKUP_ROUTER,
+  knownModel,
   LIVE_PHASES,
   PRIMARY_ROUTER,
   MEMORY_LIMITS,
@@ -333,7 +334,6 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
     settings: defaultSettings("org"),
     teamPending: false,
     memoryProposals: 0,
-    mcpAccessReady: false,
   };
 
   /**
@@ -443,7 +443,6 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
       setupKind: saved ? "browser" : "cli",
       teamPending: pending?.value === "1",
       memoryProposals: this.memoryProposalCount(),
-      mcpAccessReady: this.mcpAccessReady(),
     });
     this.publishRoles();
     this.publishConnections();
@@ -1609,20 +1608,6 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
     return this.run(runId)?.summary ?? null;
   }
 
-  /** After Settings added the Access step: picks up the saved config so the page shows it done. Not @callable. */
-  async refreshMcpAccess() {
-    const saved = await deployment(this.env).config();
-    this.setState({ ...this.state, mcpAccessReady: this.mcpAccessReady() || saved?.mcpAccess === true });
-  }
-
-  /**
-   * setup.mjs's var, or Finish setup's config mapped onto env. Local dev has
-   * no Access, so nothing stands in an app's way there.
-   */
-  private mcpAccessReady() {
-    return import.meta.env.DEV || this.env.MCP_ACCESS === "on";
-  }
-
   /** For the Worker's connected-apps routes, which act on other members' apps only for admins. */
   memberIsAdmin(email: string) {
     return this.isAdmin(email.toLowerCase());
@@ -1901,7 +1886,8 @@ export class Org extends VoiceInputAgent<Env, OrgState> {
         connections: Array.isArray(stored.connections) ? stored.connections : [],
         hue: stored.hue ?? 0,
         id: stored.id,
-        model: stored.model ?? null,
+        // A role saved with a model that was removed uses the org default.
+        model: knownModel(stored.model),
         name: stored.name,
         purpose: stored.purpose ?? "",
         // Roles saved before skills existed have none.

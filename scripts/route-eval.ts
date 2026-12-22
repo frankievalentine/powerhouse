@@ -66,8 +66,6 @@ const flag = (name: string) => {
 };
 const DEFAULT_CANDIDATES = [
   "@cf/cloudflare/clef-flash",
-  "@cf/moonshotai/kimi-k2.7-code",
-  "@cf/zai-org/glm-5.3-flash",
   "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
   "@cf/qwen/qwen3.8-27b",
 ];

@@ -171,7 +171,7 @@ export type ModelProvider = "anthropic" | "openai" | "workers-ai";
  * Models offered in settings. Vendor models go through the deployment's AI
  * Gateway and are offered only when that vendor is set up there (see
  * `providers` in OrgState). Workers AI models are open-weight models with
- * tool calling, from the catalog (checked 2026-10-21); `workersPaid` ones
+ * tool calling, from the catalog (checked 2026-12-21); `workersPaid` ones
  * fail on the Workers Free plan. Only `tested` ones have been run against
  * powerhouse's tools and approvals.
  */
@@ -181,16 +181,8 @@ export const MODELS = [
   { id: "anthropic/claude-haiku-5-5", label: "Claude Haiku 5.5", provider: "anthropic", tested: false, workersPaid: false, price: { input: 0.1, output: 0.5 }, contextWindow: 1_000_000 },
   { id: "openai/gpt-6-sol", label: "GPT-6 Sol", provider: "openai", tested: false, workersPaid: false, price: { input: 2, output: 10 }, contextWindow: 1_050_000 },
   { id: "openai/gpt-6-luna", label: "GPT-6 Luna", provider: "openai", tested: false, workersPaid: false, price: { input: 0.1, output: 0.5 }, contextWindow: 1_050_000 },
-  { id: "@cf/moonshotai/kimi-k2.7-code", label: "Kimi K2.7 Code", provider: "workers-ai", tested: true, workersPaid: true, price: { input: 0.95, output: 4 }, contextWindow: 262_144 },
-  { id: "@cf/moonshotai/kimi-k2.6", label: "Kimi K2.6", provider: "workers-ai", tested: false, workersPaid: true, price: { input: 0.95, output: 4 }, contextWindow: 262_144 },
+  { id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017", label: "DeepSeek V4.1 Flash", provider: "workers-ai", tested: true, workersPaid: true, price: { input: 0.3, output: 1.2 }, contextWindow: 1_048_576 },
   { id: "@cf/zai-org/glm-5.3", label: "GLM 5.3", provider: "workers-ai", tested: false, workersPaid: true, price: { input: 1.4, output: 4.4 }, contextWindow: 1_048_576 },
-  { id: "@cf/zai-org/glm-5.3-flash", label: "GLM 5.3 Flash", provider: "workers-ai", tested: false, workersPaid: true, price: { input: 0.15, output: 0.5 }, contextWindow: 1_048_576 },
-  {
-    id: "@cf/deepseek-ai/deepseek-v4.1-flash-1017",
-    label: "DeepSeek V4.1 Flash",
-    provider: "workers-ai",
-    tested: false,
-    workersPaid: true, price: { input: 0.3, output: 1.2 }, contextWindow: 1_048_576 },
   { id: "@cf/qwen/qwen3.8-27b", label: "Qwen 3.8 27B", provider: "workers-ai", tested: false, workersPaid: false, price: { input: 0.45, output: 3.2 }, contextWindow: 262_144 },
 ] as const satisfies readonly {
   id: string;
@@ -226,8 +218,8 @@ export const BACKUP_ROUTERS = DECISION_MODELS.filter((m) => m.id !== PRIMARY_ROU
 export type BackupRouterId = (typeof BACKUP_ROUTERS)[number]["id"];
 /** Clef routed 95% of route:eval's prompts right, Clef-Omni 90% (2026-10-22). */
 export const DEFAULT_BACKUP_ROUTER: BackupRouterId = "@cf/cloudflare/clef";
-/** The open-weight model used when no vendor is set up, and for the backup router. */
-export const DEFAULT_MODEL: ModelId = "@cf/moonshotai/kimi-k2.7-code";
+/** The open-weight model used when no vendor is set up. */
+export const DEFAULT_MODEL: ModelId = "@cf/deepseek-ai/deepseek-v4.1-flash-1017";
 /** The job model setting that picks the best model the deployment can reach. */
 export const AUTO_MODEL = "auto";
 export type JobModelSetting = ModelId | typeof AUTO_MODEL;
@@ -237,6 +229,11 @@ const AUTO_ORDER: readonly ModelId[] = ["anthropic/claude-opus-5-5", "openai/gpt
 
 export function modelInfo(id: string) {
   return MODELS.find((m) => m.id === id);
+}
+
+/** A saved model id, or null when a later version removed that model (Workers AI retires them). */
+export function knownModel(id: string | null | undefined): ModelId | null {
+  return (id && modelInfo(id)?.id) || null;
 }
 
 /** The vendor's cheapest model, which summarizes a job's older steps; open models summarize themselves. */
@@ -408,8 +405,6 @@ export interface OrgState {
   settings: OrgSettings;
   /** Team memory notes jobs proposed that wait for an admin. */
   memoryProposals: number;
-  /** The Access bypass MCP clients need exists (setup or Settings added it); see Settings > MCP. */
-  mcpAccessReady: boolean;
 }
 
 /**

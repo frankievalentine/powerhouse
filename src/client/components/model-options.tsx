@@ -1,4 +1,4 @@
-import { MODELS, type ModelProvider } from "../../shared";
+import { AUTO_MODEL, MODELS, type ModelProvider, modelInfo, resolveModel } from "../../shared";
 
 const GROUPS: { provider: ModelProvider; label: string }[] = [
   { label: "Claude, through AI Gateway", provider: "anthropic" },
@@ -32,11 +32,5 @@ export function ModelOptions({ providers }: { providers: readonly ModelProvider[
 
 /** What "auto" resolves to right now, for labels like "Automatic (Claude Opus 5.5)". */
 export function autoModelLabel(providers: readonly ModelProvider[]) {
-  if (providers.includes("anthropic")) {
-    return MODELS.find((m) => m.id === "anthropic/claude-opus-5-5")?.label;
-  }
-  if (providers.includes("openai")) {
-    return MODELS.find((m) => m.id === "openai/gpt-6-sol")?.label;
-  }
-  return MODELS.find((m) => m.provider === "workers-ai")?.label;
+  return modelInfo(resolveModel(AUTO_MODEL, providers))?.label;
 }

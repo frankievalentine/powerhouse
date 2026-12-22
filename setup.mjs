@@ -20,12 +20,10 @@ const LOCAL_CONFIG = join(ROOT, "wrangler.local.jsonc");
 const WRANGLER = join(ROOT, "node_modules", "wrangler", "bin", "wrangler.js");
 const API = "https://api.cloudflare.com/client/v4";
 const POLICY_NAME = "powerhouse members";
-// MCP clients (Claude, ChatGPT, Cursor) call these paths without an Access
-// session; powerhouse checks their OAuth tokens itself, and answers 404 while
-// Settings > MCP is off.
+// Settings > MCP adds these when an admin turns MCP on (setup-routes.ts);
+// setup only removes them, with --remove.
 const MCP_APP_NAME = "powerhouse apps (MCP)";
 const MCP_POLICY_NAME = "powerhouse apps (MCP clients)";
-const MCP_PATHS = ["mcp", "oauth/*", ".well-known/*"];
 const IS_WINDOWS = process.platform === "win32";
 
 const HELP = `Usage: node setup.mjs [options]
@@ -161,8 +159,7 @@ async function main() {
     teamDomain = await zeroTrustTeam(cf);
     const idps = await loginMethods(cf);
     const aud = await accessApplication(cf, { account, hostname, idps });
-    await mcpAccessApplication(cf, hostname);
-    writeLocalConfig({ ACCESS_AUD: aud, ACCESS_TEAM_DOMAIN: `https://${teamDomain}`, MCP_ACCESS: "on" });
+    writeLocalConfig({ ACCESS_AUD: aud, ACCESS_TEAM_DOMAIN: `https://${teamDomain}` });
     url = `https://${hostname}`;
   } else {
     teamDomain = new URL(readLocalVars().ACCESS_TEAM_DOMAIN).hostname;
@@ -331,9 +328,7 @@ function workerName() {
 async function setupToken(account, aiMethod) {
   const configured = readLocalVars();
   const provided = args.token ?? process.env.POWERHOUSE_SETUP_TOKEN;
-  // MCP_ACCESS is written once the MCP paths' Access bypass exists, so a
-  // deployment set up before it asks for a token once more to add it.
-  if (!provided && configured.ACCESS_AUD && configured.ACCESS_TEAM_DOMAIN && configured.MCP_ACCESS === "on" && !args.allow && !aiMethod) {
+  if (!provided && configured.ACCESS_AUD && configured.ACCESS_TEAM_DOMAIN && !args.allow && !aiMethod) {
     done("access-token", "not needed: Access and the AI Gateway are already configured");
     return null;
   }
@@ -479,31 +474,6 @@ async function accessApplication(cf, { account, hostname, idps }) {
     : await cf.post("/access/apps", body, "access-app");
   done("access-app", `${existing ? "updated" : "created"} application for ${hostname}`);
   return app.aud;
-}
-
-/**
- * A second Access application for the MCP paths only, with a Bypass policy:
- * the more specific application wins over the hostname's, so those paths are
- * public and everything else stays behind the members policy.
- */
-async function mcpAccessApplication(cf, hostname) {
-  const policies = await cf.get("/access/policies", "access-mcp");
-  const policyBody = { decision: "bypass", include: [{ everyone: {} }], name: MCP_POLICY_NAME };
-  const existingPolicy = policies.find((p) => p.name === MCP_POLICY_NAME);
-  const policy = existingPolicy
-    ? await cf.put(`/access/policies/${existingPolicy.id}`, policyBody, "access-mcp")
-    : await cf.post("/access/policies", policyBody, "access-mcp");
-  const apps = await cf.get("/access/apps", "access-mcp");
-  const existing = apps.find((a) => a.name === MCP_APP_NAME && a.domain?.startsWith(`${hostname}/`));
-  const body = {
-    destinations: MCP_PATHS.map((path) => ({ type: "public", uri: `${hostname}/${path}` })),
-    domain: `${hostname}/${MCP_PATHS[0]}`,
-    name: MCP_APP_NAME,
-    policies: [{ id: policy.id, precedence: 1 }],
-    type: "self_hosted",
-  };
-  await (existing ? cf.put(`/access/apps/${existing.id}`, body, "access-mcp") : cf.post("/access/apps", body, "access-mcp"));
-  done("access-mcp", `${existing ? "updated" : "created"} the Access bypass for ${hostname}'s MCP paths (answered only when Settings > MCP is on)`);
 }
 
 async function allowList(account) {
