@@ -43,7 +43,7 @@ import { type EffectLedger, runApprovedOnce } from "./run-once";
 import { skillsForTurn } from "./skills";
 import { CONCISE_ANSWERS, DOCUMENT_GUIDANCE } from "./answer-style";
 import { BROWSER_GUIDANCE, toolsFor } from "./tools";
-import { TRACE_NAMES, tracedAI } from "./tracing";
+import { TRACE_NAMES, tracedAI, tracingFor } from "./tracing";
 import { safeError } from "./log";
 
 /**
@@ -110,9 +110,8 @@ export class JobAgent extends Think<Env> {
   /** This turn's connection tool names; their calls report their own activity. */
   #connectionToolNames = new Set<string>();
 
-  /** Message and tool payloads can contain personal data; traced only with TRACE_PAYLOADS=on. */
-  storeMessages = this.env.TRACE_PAYLOADS === "on";
-  storeTools = this.env.TRACE_PAYLOADS === "on";
+  /** Off without the OTLP binding; payloads only with TRACE_PAYLOADS=on (see tracing.ts). */
+  tracing = tracingFor(this.env);
 
   /**
    * Every turn runs in a fiber, so after a deploy or eviction Think retries

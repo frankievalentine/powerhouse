@@ -36,6 +36,8 @@ interface OptionalBindings {
   VAPID_PRIVATE_KEY?: string;
   /** A mailto: or https: URL push services can contact; setup uses the deployment's URL. */
   VAPID_SUBJECT?: string;
+  /** Sends job traces to the dashboard's Agents view; tracing is off without it. */
+  OTLP?: import("agents/observability").OTLPTracingOptions["exporter"];
   /** "on" stores message and tool payloads on traces; they can contain personal data. */
   TRACE_PAYLOADS?: string;
   /** "on" enables the webSearch tool. */

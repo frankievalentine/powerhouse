@@ -49,8 +49,11 @@
     "TRACE_PAYLOADS": "off"
   },
 
-  // Tracing in the dashboard's Agents view (session replay, per-turn
-  // waterfalls). Billed under Cloudflare Observability pricing.
+  // Tracing. "otlp" sends jobs to the dashboard's Agents view (session replay,
+  // per-turn waterfalls); "observability" traces the Worker's own requests.
+  // Also turn on agent tracing for the account, in the dashboard under
+  // Observability > Settings. Billed under Cloudflare Observability pricing.
+  "otlp": { "binding": "OTLP" },
   "observability": { "traces": { "enabled": true } },
 
   // Web browser tool (Workers Paid; Browser Run, billed by browser hours and

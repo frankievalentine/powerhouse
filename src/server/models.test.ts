@@ -67,9 +67,9 @@ describe("modelSetupFailure", () => {
     expect(modelSetupFailure({ message: "Insufficient balance" }, "openai")).toContain("credits");
   });
 
-  test("a rejected key names the vendor and the variable to set", () => {
-    expect(modelSetupFailure({ statusCode: 401 }, "anthropic")).toContain("POWERHOUSE_ANTHROPIC_KEY");
-    expect(modelSetupFailure({ code: "auth" }, "openai")).toContain("openai key");
+  test("a missing or rejected key names the vendor and where to add it", () => {
+    expect(modelSetupFailure({ statusCode: 401 }, "anthropic")).toContain("Provider Keys");
+    expect(modelSetupFailure({ code: "auth" }, "openai")).toContain("OpenAI key");
   });
 
   test("the gateway's spend limit is told apart from rate limits", () => {

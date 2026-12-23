@@ -4,7 +4,7 @@
 
 When asked to set up, install or deploy powerhouse, run the setup script. Do not edit Wrangler config files by hand or run `wrangler deploy` directly.
 
-1. Check that Node 20 or later is installed (`node --version`). If it is missing or older, ask the person to install the current LTS from https://nodejs.org; do not install it for them with a version manager they did not ask for.
+1. Check that Node 24 or later is installed (`node --version`). If it is missing or older, ask the person to install the current LTS from https://nodejs.org; do not install it for them with a version manager they did not ask for.
 2. Ask before running anything:
    - **Zero Trust:** whether Cloudflare Zero Trust is set up on their account. If not, they set it up once at https://one.dash.cloudflare.com: choose a team name and the Free plan, which asks for a payment method even on Free. Setup cannot do this, and only finds out after the token step, so ask first.
    - **Who may sign in:** email addresses and/or email domains such as `@example.com`. Leaving out `--allow` allows only the email they sign in to Cloudflare with; setup prints it in the `sign-in` step. Confirm that address with them before the Access step, or pass `--allow` explicitly.
@@ -30,7 +30,7 @@ When asked to set up, install or deploy powerhouse, run the setup script. Do not
      If setup says Cloudflare did not accept the token, the clipboard probably held something else; ask them to copy it again. Never write the token to a file or include it in your messages.
    - **ai-gateway:** with `--ai-billing dashboard`, setup creates the gateway and stops until a key is on it. Give them the instructions from `next` (AI > AI Gateway > their gateway > Provider Keys > add their Anthropic or OpenAI key), wait until they say it is done, and rerun. If setup cannot list the keys, rerun with `--ai-providers` naming the ones they added. With `--ai-billing credits`, remind them to buy credits; jobs fail until they do.
    - **zero-trust:** if Zero Trust turns out not to be set up, they set it up as in step 2, then you rerun.
-6. When it succeeds, give them the `url` from the result and tell them to sign in with an address they allowed, then to check Settings > Models > Test. If `ai.spendLimits` is false, recommend a spend limit on the gateway (Cloudflare dashboard > AI > AI Gateway > their gateway > Settings > Spend limits): budgets belong there. If the result has `"deleteSetupToken": true`, tell them to delete the "powerhouse setup" API token at https://dash.cloudflare.com/profile/api-tokens; nothing needs it after setup. With `--skip-deploy`, nothing is deployed and `url` can be missing.
+6. When it succeeds, give them the `url` from the result and tell them to sign in with an address they allowed, then to check Settings > Status > Test. If `ai.spendLimits` is false, recommend a spend limit on the gateway (Cloudflare dashboard > AI > AI Gateway > their gateway > Settings > Spend limits): budgets belong there. If the result has `"deleteSetupToken": true`, tell them to delete the "powerhouse setup" API token at https://dash.cloudflare.com/profile/api-tokens; nothing needs it after setup. With `--skip-deploy`, nothing is deployed and `url` can be missing.
 
 To turn tools on or off later, rerun with `--enable` or `--disable`. Settings in the app shows which tools are on, what they cost, and which need attention.
 

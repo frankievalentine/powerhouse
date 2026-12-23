@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-const MIN_NODE_MAJOR = 20;
+const MIN_NODE_MAJOR = 24;
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const LOCAL_CONFIG = join(ROOT, "wrangler.local.jsonc");
 const WRANGLER = join(ROOT, "node_modules", "wrangler", "bin", "wrangler.js");
@@ -45,14 +45,9 @@ Options:
                      emails); admins change settings, roles and connections.
                      Defaults to the email you signed in to Cloudflare with.
                      More admins can be added in Settings > Members.
-<<<<<<< HEAD
-  --token <token>    API token for creating the Access application. Prefer
-                     POWERHOUSE_SETUP_TOKEN: a flag ends up in shell history.
-                     Only needed the first time.
-=======
   --token <token>    API token for creating the Access application and the AI
-                     Gateway. Also read from POWERHOUSE_SETUP_TOKEN. Only needed
-                     the first time.
+                     Gateway. Prefer POWERHOUSE_SETUP_TOKEN: a flag ends up in
+                     shell history. Only needed the first time.
   --ai-billing <b>   How Claude and GPT are paid for. "dashboard"
                      (recommended): you add your Anthropic and/or OpenAI key
                      to the AI Gateway in the Cloudflare dashboard; setup
@@ -64,7 +59,6 @@ Options:
                      (anthropic, openai), when setup cannot list them.
   --ai-logs          Keep AI Gateway logs of prompts and results (off by
                      default: they can contain personal data).
->>>>>>> 4704842 (feat: AI Gateway setup step, model health and Test in Settings)
   --features         Choose which optional tools to turn on (web search,
                      browser, email). Asked automatically on the first run.
   --enable <list>    Turn tools on without prompting: web-search, browser,
@@ -189,7 +183,7 @@ async function main() {
   if (ai.billing === "credits") {
     log("Claude and GPT are billed to AI Gateway credits: buy them in the Cloudflare dashboard under AI > AI Gateway > Credits.");
   }
-  log("Check the AI models in powerhouse under Settings > Models > Test.");
+  log("Check the AI models in powerhouse under Settings > Status > Test.");
   if (token) {
     log('Setup is done with the API token. Delete "powerhouse setup" at https://dash.cloudflare.com/profile/api-tokens; a rerun asks for a new one if it needs one.');
   }

@@ -356,7 +356,8 @@ setupRoutes.post("/finish", async (c) => {
       : await cf.must<{ aud: string }>("POST", `${acct}/access/apps`, "create the Access application", appBody);
     steps.push(`Protected ${found.host} with Cloudflare Access`);
 
-    // AI Gateway, like setup.mjs: authentication on, logs on, caching off.
+    // AI Gateway, like setup.mjs: authentication on, caching off, and logs off,
+    // because they would store every prompt and result.
     let aiGatewayId: string | undefined;
     if (ai !== "skip") {
       const gateway = await cf.call(`GET`, `${acct}/ai-gateway/gateways/${GATEWAY_ID}`);
@@ -365,7 +366,7 @@ setupRoutes.post("/finish", async (c) => {
           authentication: true,
           cache_invalidate_on_update: false,
           cache_ttl: 0,
-          collect_logs: true,
+          collect_logs: false,
           id: GATEWAY_ID,
           rate_limiting_interval: 0,
           rate_limiting_limit: 0,
