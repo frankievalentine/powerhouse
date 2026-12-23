@@ -5,8 +5,8 @@ Your team's own fleet of AI agents, running in your own Cloudflare account. Desc
 Built on [Cloudflare Agents](https://developers.cloudflare.com/agents/), [AI Gateway](https://developers.cloudflare.com/ai-gateway/) and Workers AI. Sign-in is Cloudflare Access, so only the people you allow can use it.
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/powerhouse-dark.webp">
-  <img alt="powerhouse with two jobs running. The Communications job is open and asks for approval before it sends an email." src=".github/assets/powerhouse-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="images/powerhouse-dark.webp">
+  <img alt="powerhouse with two jobs running. The Communications job is open and asks for approval before it sends an email." src="images/powerhouse-light.webp">
 </picture>
 
 ## Get started
