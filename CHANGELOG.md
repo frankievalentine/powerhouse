@@ -4,7 +4,7 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ## Unreleased
 
-## 1.2.0 (not released yet)
+## 1.2.0 (2026-12-22)
 
 This release changes how jobs are stored, and updated data cannot be read by 1.1.2 or earlier. If something goes wrong, update to a newer release instead of rolling back.
 
@@ -18,6 +18,7 @@ This release changes how jobs are stored, and updated data cannot be read by 1.1
 - `node setup.mjs --help` printed merge conflict markers.
 - Messages about a missing or rejected AI key say where to add it in the Cloudflare dashboard, instead of asking to rerun setup, which Deploy to Cloudflare deployments cannot do.
 - Directions to the model test name Settings > Status, where it is.
+- The update workflow compares file contents, so an update cannot miss a changed file whose size and time match the old one.
 
 ### Changed
 
