@@ -14,7 +14,7 @@ import { dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { fileURLToPath } from "node:url";
 
-const MIN_NODE_MAJOR = 20;
+const MIN_NODE_MAJOR = 24;
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const LOCAL_CONFIG = join(ROOT, "wrangler.local.jsonc");
 const WRANGLER = join(ROOT, "node_modules", "wrangler", "bin", "wrangler.js");

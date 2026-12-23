@@ -4,6 +4,10 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ## Unreleased
 
+## 1.2.0 (not released yet)
+
+This release changes how jobs are stored, and updated data cannot be read by 1.1.2 or earlier. If something goes wrong, update to a newer release instead of rolling back.
+
 ### Added
 
 - Settings > Status shows deployments made with Deploy to Cloudflare how to add Claude or GPT after setup.
@@ -19,6 +23,9 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 - Finish setup asks for Zero Trust before the first step, and shows the address you will sign in with before it finishes.
 - AI Gateways that Finish setup creates no longer log prompts and results, the same as `node setup.mjs`. Existing gateways keep their setting: to turn logs off, open the gateway's Settings in the Cloudflare dashboard.
+- Setup needs Node 24 or later. Node 20 is no longer supported by Node or by Wrangler, which already refused to run on it.
+- The Agents SDK is updated from 0.30 to 0.38. Jobs cut off by a restart or an update resume within seconds, starting many jobs at once no longer stalls them, and connections refuse more private network addresses.
+- Job traces need a new setting to reach the dashboard's Agents view: `"otlp": { "binding": "OTLP" }` in `wrangler.local.jsonc`. Without it, they are no longer recorded. Messages and tool results are still left out unless `TRACE_PAYLOADS` is `"on"`.
 
 ## 1.1.2 (2026-12-22)
 

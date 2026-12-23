@@ -4,7 +4,7 @@
 
 When asked to set up, install or deploy powerhouse, run the setup script. Do not edit Wrangler config files by hand or run `wrangler deploy` directly.
 
-1. Check that Node 20 or later is installed (`node --version`). If it is missing or older, ask the person to install the current LTS from https://nodejs.org; do not install it for them with a version manager they did not ask for.
+1. Check that Node 24 or later is installed (`node --version`). If it is missing or older, ask the person to install the current LTS from https://nodejs.org; do not install it for them with a version manager they did not ask for.
 2. Ask before running anything:
    - **Zero Trust:** whether Cloudflare Zero Trust is set up on their account. If not, they set it up once at https://one.dash.cloudflare.com: choose a team name and the Free plan, which asks for a payment method even on Free. Setup cannot do this, and only finds out after the token step, so ask first.
    - **Who may sign in:** email addresses and/or email domains such as `@example.com`. Leaving out `--allow` allows only the email they sign in to Cloudflare with; setup prints it in the `sign-in` step. Confirm that address with them before the Access step, or pass `--allow` explicitly.

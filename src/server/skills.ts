@@ -1,7 +1,6 @@
 import type { SkillInfo } from "../shared";
-import vendoredSkills from "agents:skills/../../skills";
-import ownSkills from "agents:skills/../../skills-local";
-import { type SkillSource, SkillRegistry } from "agents/skills";
+import { formatSkillDiagnostic, loadSkillCatalog, manifest, parseSkill, type SkillSource } from "agents/skills";
+import { createSkillTools } from "agents/skills/tools/ai-sdk";
 import type { ToolSet } from "ai";
 import lock from "../../skills.lock.json";
 
@@ -22,14 +21,55 @@ const SKILL_GUIDANCE = [
 /** Our own skills under skills-local/, kept apart so skills:sync never touches them. */
 const OWN_SOURCE = "powerhouse";
 
+/**
+ * Skills are bundled as text at build time: every `<root>/<name>/SKILL.md`
+ * is a skill, and the files beside it are its resources.
+ */
+function bundled(id: string, root: string, files: Record<string, string>): SkillSource {
+  const skills = Object.entries(files).flatMap(([file, markdown]) => {
+    const directory = file.slice(root.length).match(/^([^/]+)\/SKILL\.md$/)?.[1];
+    if (!directory) {
+      return [];
+    }
+    const parsed = parseSkill(markdown, { directory });
+    if (!parsed.ok) {
+      throw new Error(`Bundled skill ${directory} is invalid: ${parsed.error.message}`);
+    }
+    const { allowedTools, body, compatibility, description, license, metadata, name } = parsed.value;
+    const base = `${root}${directory}/`;
+    const resources = Object.entries(files)
+      .filter(([path]) => path !== file && path.startsWith(base))
+      .map(([path, content]) => ({ content, path: path.slice(base.length) }));
+    return [{ allowedTools: allowedTools.join(" ") || undefined, body, compatibility, description, license, metadata, name, resources }];
+  });
+  return manifest({ id, skills });
+}
+
 /** Vendored skills first; a name in both would be a mistake, and the vendored one wins. */
-const bundledSkills = mergeSources([vendoredSkills, ownSkills]);
+const vendoredSkills = bundled(
+  "vendored",
+  "../../skills/",
+  import.meta.glob<string>("../../skills/**/*.md", { eager: true, import: "default", query: "?raw" }),
+);
+const ownSkills = bundled(
+  "own",
+  "../../skills-local/",
+  import.meta.glob<string>("../../skills-local/**/*.md", { eager: true, import: "default", query: "?raw" }),
+);
+
+async function listSkills(source: SkillSource) {
+  const listing = await source.list();
+  if (!listing.ok) {
+    throw listing.error;
+  }
+  return listing.value.skills.map(({ skill }) => skill);
+}
 
 /** The bundled skills, for the role editor and Settings, with the roles that list each one. */
 export async function skillCatalog(roles: readonly { name: string; skills: readonly string[] }[]): Promise<SkillInfo[]> {
   const sources = new Map(lock.skills.map((s) => [s.name, s]));
-  const own = new Set((await ownSkills.list()).map((s) => s.name));
-  return (await bundledSkills.list())
+  const own = new Set<string>((await listSkills(ownSkills)).map((s) => s.name));
+  return [...(await listSkills(vendoredSkills)), ...(await listSkills(ownSkills))]
     .map((skill) => {
       const pinned = sources.get(skill.name);
       return {
@@ -45,48 +85,17 @@ export async function skillCatalog(roles: readonly { name: string; skills: reado
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-function mergeSources(sources: SkillSource[]): SkillSource {
-  const owner = async (name: string) => {
-    for (const source of sources) {
-      if ((await source.list()).some((skill) => skill.name === name)) {
-        return source;
-      }
-    }
-    return null;
-  };
+/** A source narrowed to one role's list; skills no longer bundled are skipped. */
+function narrowed(source: SkillSource, names: ReadonlySet<string>): SkillSource {
   return {
-    fingerprint: sources.map((s) => s.fingerprint).join(":"),
-    id: sources.map((s) => s.id).join("+"),
+    id: source.id,
     async list() {
-      const seen = new Set<string>();
-      return (await Promise.all(sources.map((s) => s.list())))
-        .flat()
-        .filter((skill) => !seen.has(skill.name) && seen.add(skill.name));
+      const listing = await source.list();
+      return listing.ok
+        ? { ok: true, value: { ...listing.value, skills: listing.value.skills.filter(({ skill }) => names.has(skill.name)) } }
+        : listing;
     },
-    async load(name) {
-      return (await owner(name))?.load(name) ?? null;
-    },
-    async readResource(name, path) {
-      return (await (await owner(name))?.readResource?.(name, path)) ?? null;
-    },
-  };
-}
-
-/** The bundled skills narrowed to one role's list; skills no longer bundled are skipped. */
-function roleSkillSource(names: readonly string[]): SkillSource {
-  const allowed = new Set(names);
-  return {
-    fingerprint: `${bundledSkills.fingerprint}:${[...allowed].sort().join(",")}`,
-    id: `${bundledSkills.id}:role`,
-    async list() {
-      return (await bundledSkills.list()).filter((skill) => allowed.has(skill.name));
-    },
-    async load(name) {
-      return allowed.has(name) ? bundledSkills.load(name) : null;
-    },
-    async readResource(name, path) {
-      return allowed.has(name) ? (bundledSkills.readResource?.(name, path) ?? null) : null;
-    },
+    readResource: (skill, path) => source.readResource(skill, path),
   };
 }
 
@@ -100,11 +109,14 @@ export async function skillsForTurn(names: readonly string[]): Promise<{ prompt:
   if (names.length === 0) {
     return null;
   }
-  const registry = new SkillRegistry([roleSkillSource(names)], null);
-  await registry.load();
-  const catalog = await registry.systemPrompt();
-  if (!catalog) {
+  const allowed = new Set(names);
+  const catalog = await loadSkillCatalog([narrowed(vendoredSkills, allowed), narrowed(ownSkills, allowed)]);
+  for (const diagnostic of catalog.diagnostics) {
+    console.warn("Skills:", formatSkillDiagnostic(diagnostic));
+  }
+  const prompt = catalog.prompt();
+  if (!prompt) {
     return null;
   }
-  return { prompt: `${catalog}\n\n${SKILL_GUIDANCE}`, tools: registry.tools() };
+  return { prompt: `${prompt}\n\n${SKILL_GUIDANCE}`, tools: createSkillTools(catalog) };
 }

@@ -38,7 +38,7 @@ Email and the web browser are added afterwards from Settings > Tools, which show
 
 ### From a copy on your computer
 
-These need [Node](https://nodejs.org) 20 or later and the code:
+These need [Node](https://nodejs.org) 24 or later and the code:
 
 ```sh
 git clone https://github.com/frankievalentine/powerhouse.git
@@ -154,7 +154,7 @@ Setup writes your settings to `wrangler.local.jsonc` (gitignored), which is merg
 | Web browser (Workers Paid) | `node setup.mjs --enable browser` | [Browser Run](https://developers.cloudflare.com/browser-run/pricing/) and [Dynamic Workers](https://developers.cloudflare.com/dynamic-workers/pricing/) |
 | Send email | `node setup.mjs --enable email --email-from you@your-domain`, on a domain in [Email Service](https://developers.cloudflare.com/email-service/) | Email Service |
 | Push notifications | Setup creates the keys | Free |
-| Tracing | `"observability": { "traces": { "enabled": true } }` in `wrangler.local.jsonc` | [Cloudflare Observability](https://developers.cloudflare.com/observability/pricing/) |
+| Job traces | `"otlp": { "binding": "OTLP" }` in `wrangler.local.jsonc`, and agent tracing on in the dashboard's [Observability settings](https://dash.cloudflare.com/?to=/:account/observability/settings) | [Cloudflare Observability](https://developers.cloudflare.com/observability/pricing/) |
 
 ## Deploy by hand
 
