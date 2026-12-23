@@ -39,7 +39,7 @@ export const SPEND_LIMIT_REACHED =
 export function gatewayModel(env: Env, id: string, metadata?: GatewayMetadata) {
   const info = modelInfo(id);
   if (!(info && info.provider !== "workers-ai" && env.AI_GATEWAY_ID)) {
-    throw new Error(`${id} needs the AI Gateway, which this deployment has not set up. Rerun setup.`);
+    throw new Error(`${id} needs the AI Gateway, which this deployment has not set up. Settings > Status shows how.`);
   }
   const ai = createAI({ binding: env.AI, id: env.AI_GATEWAY_ID, ...(metadata ? { metadata } : {}) });
   const vendorId = id.slice(id.indexOf("/") + 1);
@@ -73,10 +73,10 @@ export function modelSetupFailure(error: unknown, vendor: string): string | null
     return "Out of AI Gateway credits. Top them up in the Cloudflare dashboard under AI > AI Gateway > Credits.";
   }
   if (/\b2049\b/.test(text)) {
-    return "The AI Gateway needs authentication turned on to use credits. Rerun setup to fix it.";
+    return "The AI Gateway needs authentication turned on to use credits. Turn on Authenticated Gateway in the Cloudflare dashboard under AI > AI Gateway > your gateway > Settings.";
   }
   if (status === 401 || status === 403 || e?.code === "auth") {
-    return `The ${vendor} key stored on the AI Gateway was rejected. Rerun setup with a new key in POWERHOUSE_${vendor.toUpperCase()}_KEY.`;
+    return `The ${vendor === "openai" ? "OpenAI" : "Anthropic"} key on the AI Gateway is missing or was rejected. An admin can add a working one in the Cloudflare dashboard under AI > AI Gateway > your gateway > Provider Keys, then send the job again.`;
   }
   // The gateway's own spend limits answer 429 as well; budgets are set there.
   if (isSpendLimit(error)) {

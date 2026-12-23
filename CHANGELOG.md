@@ -4,6 +4,22 @@ What changed in each powerhouse release. Updates follow these releases: Deploy t
 
 ## Unreleased
 
+### Added
+
+- Settings > Status shows deployments made with Deploy to Cloudflare how to add Claude or GPT after setup.
+
+### Fixed
+
+- Finish setup said jobs run on open models until you add your key or credits. They fail instead, so the last screen now lists that step before "Sign in", and everything that can wait after it.
+- `node setup.mjs --help` printed merge conflict markers.
+- Messages about a missing or rejected AI key say where to add it in the Cloudflare dashboard, instead of asking to rerun setup, which Deploy to Cloudflare deployments cannot do.
+- Directions to the model test name Settings > Status, where it is.
+
+### Changed
+
+- Finish setup asks for Zero Trust before the first step, and shows the address you will sign in with before it finishes.
+- AI Gateways that Finish setup creates no longer log prompts and results, the same as `node setup.mjs`. Existing gateways keep their setting: to turn logs off, open the gateway's Settings in the Cloudflare dashboard.
+
 ## 1.1.2 (2026-12-22)
 
 ### Added

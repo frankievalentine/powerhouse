@@ -671,6 +671,63 @@ const VENDORS = [
 
 const AI_GATEWAY_DASHBOARD = "https://dash.cloudflare.com/?to=/:account/ai/ai-gateway";
 
+/** The open model that runs on Workers Free. */
+const FREE_MODEL = MODELS.find((m) => m.provider === "workers-ai" && !m.workersPaid);
+
+/**
+ * How a deployment set up in the browser adds Claude or GPT later: Finish
+ * setup cannot run again, so the vars go in its repository, where they win
+ * over what Finish setup saved (deployment.ts).
+ */
+function AddVendorGuide() {
+  const { state } = useOrg();
+  const [copied, setCopied] = useState(false);
+  const missing = VENDORS.filter((vendor) => !state.providers.includes(vendor.id));
+  // With none set up yet, start with Claude; otherwise keep what is there and add the other.
+  const providers = state.providers.length > 0 ? VENDORS.map((v) => v.id).join(",") : "anthropic";
+  const vars = `"vars": {\n    "AI_GATEWAY_ID": "powerhouse",\n    "AI_PROVIDERS": "${providers}",\n    "AI_BILLING": "${state.aiBilling ?? "keys"}"\n  }`;
+  const snippet = `{\n  ${vars}\n}`;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <details className={styles.guide}>
+      <summary>How to add {missing.map((v) => (v.id === "anthropic" ? "Claude" : "GPT")).join(" or ")}</summary>
+      <ol className={styles.hint} style={{ paddingLeft: 18 }}>
+        <li>
+          Open{" "}
+          <a className={styles.checkLink} href={AI_GATEWAY_DASHBOARD} rel="noreferrer" target="_blank">
+            AI Gateway
+          </a>{" "}
+          in the Cloudflare dashboard.{" "}
+          {state.providers.length === 0 && "Create a gateway named powerhouse if there is none. "}
+          Add your key under Provider Keys.
+        </li>
+        <li>
+          In your powerhouse repository on GitHub, create a file named wrangler.local.jsonc with these lines and commit. If
+          the file exists, add them to what is there.
+          {state.providers.length === 0 && ' For GPT, use "openai"; for both, "anthropic,openai".'}
+        </li>
+        <li>Cloudflare redeploys. Then press Test here.</li>
+      </ol>
+      <pre className={styles.snippet}>{snippet}</pre>
+      <div className={styles.actions}>
+        <button className={styles.secondary} onClick={() => void copy()} type="button">
+          {copied ? "Copied" : "Copy lines"}
+        </button>
+      </div>
+    </details>
+  );
+}
+
 /**
  * What runs the org's AI: the router, each gateway vendor (set up, not set
  * up, or an error from a job or a test), and whether the gateway has a
@@ -730,7 +787,7 @@ function AiModelsStatus() {
                   {status === "failing" && "Error"}
                 </span>
               </div>
-              <p className={styles.hint}>{ready ? `Through your AI Gateway. ${billing}` : "Add it by rerunning setup."}</p>
+              <p className={styles.hint}>{ready ? `Through your AI Gateway. ${billing}` : state.setupKind === "browser" ? "Add it with the steps below." : "Add it by rerunning node setup.mjs --ai-billing dashboard."}</p>
               {failure && (
                 <p className={styles.checkFailure} role="status">
                   {failure.message} <span className={styles.hint}>{formatAgo(failure.at, now)}.</span>
@@ -763,10 +820,11 @@ function AiModelsStatus() {
       </ul>
       {!gatewayReady && (
         <p className={styles.hint}>
-          Claude and GPT are not set up yet, so jobs use the open model below, which needs the Workers Paid plan. Rerun
-          setup to add them.
+          Claude and GPT are not set up yet, so jobs use an open model. On Workers Free, choose {FREE_MODEL?.label} under
+          Settings &gt; Jobs; the others need Workers Paid.
         </p>
       )}
+      {state.setupKind === "browser" && state.providers.length < VENDORS.length && <AddVendorGuide />}
       {gatewayReady && (
         <div className={styles.testRow}>
           <button className={styles.secondary} disabled={testing} onClick={() => void test()} type="button">

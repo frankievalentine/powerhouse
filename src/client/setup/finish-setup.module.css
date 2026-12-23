@@ -36,6 +36,30 @@
   color: var(--lab-muted);
 }
 
+.before a,
+.error a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+
+.beforeList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 18px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--lab-muted);
+}
+
+.confirm {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
 .steps {
   display: flex;
   flex-direction: column;

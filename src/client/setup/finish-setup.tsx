@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import { actionsSettingsUrl, addUpdateWorkflowUrl, isRepoSlug } from "../../shared";
+import { actionsSettingsUrl, addUpdateWorkflowUrl, DEFAULT_MODEL, isRepoSlug, MODELS, modelInfo } from "../../shared";
 import styles from "./finish-setup.module.css";
 
 /**
@@ -13,7 +13,18 @@ import styles from "./finish-setup.module.css";
 type Ai = "keys" | "credits" | "skip";
 
 const AI_GATEWAY_URL = "https://dash.cloudflare.com/?to=/:account/ai/ai-gateway";
+const WORKERS_PLANS_URL = "https://dash.cloudflare.com/?to=/:account/workers/plans";
+const ZERO_TRUST_URL = "https://one.dash.cloudflare.com";
+/** The open model that runs on Workers Free. */
+const freeModel = MODELS.find((m) => m.provider === "workers-ai" && !m.workersPaid);
 type Link = { href: string; label: string } | null;
+
+/** Something left to do on the last screen; each has one button. */
+interface Task {
+  action: { href: string; label: string };
+  text: string;
+  title: string;
+}
 
 interface Connected {
   account: string;
@@ -63,6 +74,29 @@ function Step({
       </div>
       {state === "active" && children}
     </li>
+  );
+}
+
+function TaskList({ id, tasks, title }: { id: string; tasks: Task[]; title: string }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 className={styles.subtitle} id={id}>
+        {title}
+      </h2>
+      <ul className={styles.steps}>
+        {tasks.map((task) => (
+          <li className={styles.step} data-state="active" key={task.title}>
+            <div className={styles.stepHead}>{task.title}</div>
+            <p className={styles.muted}>{task.text}</p>
+            <div className={styles.actions}>
+              <a className={styles.secondary} href={task.action.href} rel="noreferrer" target="_blank">
+                {task.action.label}
+              </a>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -168,17 +202,29 @@ export function FinishSetup() {
   );
 
   if (finished) {
-    // What is left to do, in order; each has one button.
-    const next = [
+    // Without these the first job fails: nothing falls back to another model.
+    const first: Task[] = [
       ai === "keys" && {
         action: { href: AI_GATEWAY_URL, label: "Open AI Gateway" },
-        text: "In the Cloudflare dashboard: AI > AI Gateway > powerhouse > Provider Keys. Until it is there, jobs run on open models. Then check it in powerhouse under Settings > Models > Test.",
+        text: "In the Cloudflare dashboard: AI > AI Gateway > powerhouse > Provider Keys. Jobs fail until it is there. After you sign in, Settings > Status > Test checks it.",
         title: `Add your ${providers.map((p) => (p === "anthropic" ? "Anthropic" : "OpenAI")).join(" and ")} API key`,
       },
       ai === "credits" && {
         action: { href: AI_GATEWAY_URL, label: "Open AI Gateway" },
-        text: "In the Cloudflare dashboard: AI > AI Gateway > Credits. Until you have some, jobs run on open models.",
+        text: "In the Cloudflare dashboard: AI > AI Gateway > Credits. Jobs fail until you have some. After you sign in, Settings > Status > Test checks it.",
         title: "Buy AI Gateway credits",
+      },
+      ai === "skip" && {
+        action: { href: WORKERS_PLANS_URL, label: "Open Workers plans" },
+        text: `Jobs start on ${modelInfo(DEFAULT_MODEL)?.label}, which needs Workers Paid. To stay on Workers Free, sign in and choose ${freeModel?.label} under Settings > Jobs > Job model before you send a job.`,
+        title: "Check your Workers plan",
+      },
+    ].filter((item): item is Task => Boolean(item));
+    const later: Task[] = [
+      {
+        action: { href: "https://dash.cloudflare.com/profile/api-tokens", label: "Open API tokens" },
+        text: 'Delete the "powerhouse setup" token. Nothing needs it any more.',
+        title: "Delete the setup token",
       },
       ...(repo
         ? [
@@ -205,52 +251,26 @@ export function FinishSetup() {
         text: 'Open this Worker > Settings > Build > Branch control and untick "Enable non-production branch builds". Update pull requests then build once, when merged; otherwise each shows a failed preview build. powerhouse keeps preview addresses off, because Access protects only its main address.',
         title: "Turn off preview builds",
       },
-      {
-        action: { href: "https://dash.cloudflare.com/profile/api-tokens", label: "Open API tokens" },
-        text: 'Delete the "powerhouse setup" token. Nothing needs it any more.',
-        title: "Delete the setup token",
-      },
-    ].filter((item): item is { action: { href: string; label: string }; text: string; title: string } => Boolean(item));
+    ];
 
     return (
       <main className={styles.page}>
         <span className={styles.wordmark}>powerhouse</span>
         <div>
-          <h1 className={styles.title}>powerhouse is ready</h1>
+          <h1 className={styles.title}>powerhouse is set up</h1>
           <ul className={styles.log}>
             {finished.steps.map((line) => (
               <li key={line}>{line}</li>
             ))}
           </ul>
         </div>
-        <section aria-labelledby="next-title">
-          <h2 className={styles.subtitle} id="next-title">
-            {next.length === 1 ? "One thing left" : `${["Two", "Three", "Four"][next.length - 2] ?? next.length} things left`}
-          </h2>
-          <ol className={styles.steps}>
-            {next.map((item, i) => (
-              <li className={styles.step} data-state="active" key={item.title}>
-                <div className={styles.stepHead}>
-                  <span aria-hidden="true" className={styles.stepNumber}>
-                    {i + 1}
-                  </span>
-                  <span>{item.title}</span>
-                </div>
-                <p className={styles.muted}>{item.text}</p>
-                <div className={styles.actions}>
-                  <a className={styles.secondary} href={item.action.href} rel="noreferrer" target="_blank">
-                    {item.action.label}
-                  </a>
-                </div>
-              </li>
-            ))}
-          </ol>
-        </section>
+        <TaskList id="first-title" tasks={first} title="Before your first job" />
         <div className={styles.actions}>
           <a className={styles.primary} href={finished.signInUrl}>
             Sign in
           </a>
         </div>
+        <TaskList id="later-title" tasks={later} title="Later" />
       </main>
     );
   }
@@ -265,6 +285,25 @@ export function FinishSetup() {
           in. Until then this page is all anyone can reach.
         </p>
       </div>
+
+      <section aria-labelledby="before-title" className={styles.before}>
+        <h2 className={styles.subtitle} id="before-title">
+          {step === 1 ? "Before you start" : "While you set up"}
+        </h2>
+        <ul className={styles.beforeList}>
+          {step === 1 && (
+            <li>
+              Turn on{" "}
+              <a href={ZERO_TRUST_URL} rel="noreferrer" target="_blank">
+                Cloudflare Zero Trust
+              </a>{" "}
+              if your account does not have it. Choose a team name and the Free plan, which asks for a payment method even
+              though it is free.
+            </li>
+          )}
+          <li>Keep this tab open until you finish. Reloading it starts setup again.</li>
+        </ul>
+      </section>
 
       <ol className={styles.steps}>
         <Step
@@ -306,8 +345,7 @@ export function FinishSetup() {
           </form>
           {connected && !connected.teamDomain && (
             <p className={styles.error} role="alert">
-              Account {connected.account} does not have Cloudflare Zero Trust yet. Set it up once: choose a team name and
-              the Free plan (it asks for a payment method even on Free), then check again.{" "}
+              Account {connected.account} does not have Cloudflare Zero Trust yet. Turn it on, then check again.{" "}
               {connected.zeroTrustLink && (
                 <a href={connected.zeroTrustLink.href} rel="noreferrer" target="_blank">
                   {connected.zeroTrustLink.label}
@@ -360,6 +398,9 @@ export function FinishSetup() {
             <button className={styles.primary} disabled={!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(admin.trim())} onClick={() => setStep(3)} type="button">
               Continue
             </button>
+            <button className={styles.secondary} onClick={() => setStep(1)} type="button">
+              Back
+            </button>
           </div>
         </Step>
 
@@ -397,7 +438,7 @@ export function FinishSetup() {
             </label>
             <label className={styles.choice}>
               <input checked={ai === "skip"} name="ai" onChange={() => setAi("skip")} type="radio" />
-              <span>Not now: open models on Workers AI. Most need the Workers Paid plan.</span>
+              <span>Not now: open models on Workers AI. All but {freeModel?.label} need the Workers Paid plan.</span>
             </label>
           </fieldset>
           <div className={styles.actions}>
@@ -461,6 +502,10 @@ export function FinishSetup() {
         </Step>
 
         <Step number={5} state={step === 5 ? "active" : "todo"} title="Finish">
+          <p className={styles.confirm}>
+            You will sign in as <strong>{admin.trim().toLowerCase()}</strong>. Check the spelling: setup runs only once, and
+            this address is the only admin.
+          </p>
           <p className={styles.muted}>
             powerhouse creates the Cloudflare Access application for this address, allows the people you listed,
             {ai === "skip" ? "" : " creates the AI Gateway,"} and saves its settings. Then you sign in.

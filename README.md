@@ -4,6 +4,10 @@ Your team's own fleet of AI agents, running in your own Cloudflare account. Desc
 
 Built on [Cloudflare Agents](https://developers.cloudflare.com/agents/), [AI Gateway](https://developers.cloudflare.com/ai-gateway/) and Workers AI. Sign-in is Cloudflare Access, so only the people you allow can use it.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/powerhouse-dark.webp">
+  <img alt="powerhouse with two jobs running. The Communications job is open and asks for approval before it sends an email." src=".github/assets/powerhouse-light.webp">
+</picture>
 
 ## Get started
 
@@ -11,21 +15,24 @@ Built on [Cloudflare Agents](https://developers.cloudflare.com/agents/), [AI Gat
 
 You need:
 
-- A [Cloudflare account](https://dash.cloudflare.com/sign-up). Workers Free runs everything except the browser tool and the open-weight Workers AI models, which need [Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/).
-- [Cloudflare Zero Trust](https://one.dash.cloudflare.com) turned on once (free for up to 50 users): choose a team name and the Free plan, which asks for a payment method even on Free. Nothing can do this step for you.
-- One way to pay for Claude or GPT: an [Anthropic](https://console.anthropic.com) or [OpenAI](https://platform.openai.com) API key, which you add to your AI Gateway in the Cloudflare dashboard, or [Cloudflare credits](https://developers.cloudflare.com/ai-gateway/features/unified-billing/). Your keys stay on the gateway; powerhouse never sees them. You can also start with open models on Workers AI and add this later.
+- A [Cloudflare account](https://dash.cloudflare.com/sign-up). Workers Free runs everything except the browser tool and most open-weight Workers AI models (Qwen 3.8 27B does run), which need [Workers Paid](https://developers.cloudflare.com/workers/platform/pricing/).
+- [Cloudflare Zero Trust](https://one.dash.cloudflare.com) turned on once (free for up to 50 users): choose a team name and the Free plan, which asks for a payment method even on Free. Nothing can do this step for you, so do it first.
+- A [GitHub account](https://github.com/signup), if you use the Deploy to Cloudflare button. Your copy of powerhouse lives there.
+- One way to pay for Claude or GPT: an [Anthropic](https://console.anthropic.com) or [OpenAI](https://platform.openai.com) API key, which you add to your AI Gateway in the Cloudflare dashboard, or [Cloudflare credits](https://developers.cloudflare.com/ai-gateway/features/unified-billing/). Your keys stay on the gateway; powerhouse never sees them. You can also start with open models on Workers AI and add this later: Settings > Status shows how.
 
 ### Deploy to Cloudflare
 
-1. Click **Deploy to Cloudflare** above. Cloudflare copies powerhouse into your GitHub account and deploys it.
-2. Open the new `workers.dev` address. It shows **Finish setup**, five short steps:
+1. Turn on [Cloudflare Zero Trust](https://one.dash.cloudflare.com) if you have not: choose a team name and the Free plan. Finish setup stops at its first step without it.
+2. Click **Deploy to Cloudflare** above. Cloudflare copies powerhouse into your GitHub account and deploys it.
+3. Open the new `workers.dev` address. It shows **Finish setup**, five short steps. Keep the tab open until you finish, because reloading it starts again:
    1. **Connect your Cloudflare account.** Create a one-time API token from the pre-filled link and paste it. It proves the deployment is yours, is used only during setup, and is never saved.
    2. **Who can sign in.** Your email (you become the admin), anyone else's email or whole `@domains`, and optionally your website.
    3. **AI models.** Your own Anthropic or OpenAI key on your AI Gateway, Cloudflare credits, or open models on Workers AI for now.
    4. **Tools and updates.** Turn on web search if you like (email and the web browser come later, from Settings), and enter your new GitHub repository so the last screen can link to it.
    5. **Finish.** powerhouse protects itself with Cloudflare Access, creates your AI Gateway and saves its settings.
-3. Sign in, then delete the setup token as the last screen reminds you.
-4. To get updates, add the update workflow and turn on one setting in your new GitHub repository. Finish setup's last screen links to both (see [Updating](#updating)).
+4. Add your provider key to the AI Gateway, or buy credits, from the link on the last screen. Jobs on Claude or GPT fail until you do. If you chose open models on Workers Free, sign in and pick Qwen 3.8 27B under Settings > Jobs instead.
+5. Sign in, open Settings > Status and press Test. Then delete the setup token.
+6. To get updates, add the update workflow and turn on one setting in your new GitHub repository. Finish setup's last screen links to both (see [Updating](#updating)).
 
 Email and the web browser are added afterwards from Settings > Tools, which shows the few lines to commit to your repository.
 
@@ -61,7 +68,7 @@ It asks a few questions, then:
 3. creates your AI Gateway and waits while you add your Anthropic or OpenAI key to it (or use credits),
 4. turns on the optional tools you choose, creates the push notification keys, deploys, checks that Access protects it, and opens powerhouse.
 
-Sign in with an address you allowed, then open Settings > Models and press Test. Delete the setup token afterwards, as setup reminds you.
+Sign in with an address you allowed, then open Settings > Status and press Test. Delete the setup token afterwards, as setup reminds you.
 
 Rerunning setup is safe: it skips what is done. It is also how you update (see [Updating](#updating)). `node setup.mjs --help` lists every flag, including `--yes --json` for running without prompts.
 
@@ -99,7 +106,7 @@ Everything powerhouse runs on lives in your own Cloudflare account. Setup (the F
 | **Durable Objects** (SQLite) | Your org's data: roles, settings, jobs and their conversations, schedules, team memory, attached files (as text), connection sign-ins. One `Org` object per Access team, with each job inside it; a `Deployment` object keeps what Finish setup saved | Deploy | Free |
 | **Workers KV** | One namespace (`OAUTH_KV`) for the apps members connect over MCP (Claude, ChatGPT, Cursor) | Created automatically on the first deploy | Free |
 | **Workers AI** | Routing prompts to roles, skill suggestions, turning documents and web pages into text, open-weight models if you pick them, and voice if you turn it on | Nothing to create (the `AI` binding) | Free daily allowance; some open models need Workers Paid |
-| **AI Gateway** (`powerhouse`) | Claude and GPT, with your provider keys or Cloudflare credits; logs, spend limits; web search | Setup | Free (models are billed by their provider or your credits) |
+| **AI Gateway** (`powerhouse`) | Claude and GPT, with your provider keys or Cloudflare credits; spend limits; web search; logs, if you turn them on | Setup | Free (models are billed by their provider or your credits) |
 | **Zero Trust: Access** | Sign-in. A login method (One-time PIN codes by email, if you have none), the **powerhouse members** policy (who may sign in), and the **powerhouse** application for your hostname. If an admin turns on Settings > MCP, that adds **powerhouse apps (MCP)** with its Bypass policy, which lets MCP clients reach `/mcp`, `/oauth/*` and `/.well-known/*` | You turn on Zero Trust; setup creates the rest | Free plan (asks for a payment method) |
 
 **With Deploy to Cloudflare:** a copy of this repository in your GitHub account, and **Workers Builds**, which deploys it on every push and when you merge an update pull request.
@@ -204,6 +211,15 @@ Removing powerhouse deletes everything it stored (roles, jobs, settings, members
 - Email Service domains: yours.
 - Connected services such as Linear or Notion: revoke powerhouse's access in each service's settings. For GitHub, also delete powerhouse's GitHub App (GitHub Settings > Developer settings > GitHub Apps).
 - Your GitHub repository, if you used Deploy to Cloudflare, and your local folder with `wrangler.local.jsonc`.
+
+## More from me
+
+Open source tools for running your own stack and working with coding agents:
+
+- [Deku](https://github.com/frankievalentine/deku): host your own apps on a Linux server.
+- [Runyard](https://github.com/frankievalentine/runyard): run your own GitHub and Forgejo CI runners.
+- [Scrollback](https://github.com/frankievalentine/Scrollback): find and summarize past coding-agent sessions.
+- [Decision Router](https://github.com/frankievalentine/claude-decision-router): pick the Claude model for each message.
 
 ## License
 
